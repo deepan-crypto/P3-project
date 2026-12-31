@@ -1,0 +1,88 @@
+export type MuscleGroup =
+  | 'Chest'
+  | 'Back'
+  | 'Legs'
+  | 'Shoulders'
+  | 'Arms'
+  | 'Core';
+
+export type Equipment =
+  | 'Barbell'
+  | 'Dumbbell'
+  | 'Machine'
+  | 'Cable'
+  | 'Bodyweight';
+
+export type WeightUnit = 'kg' | 'lb';
+
+export type RestDurationOption = 60 | 90 | 120;
+
+export interface Exercise {
+  id: string;
+  name: string;
+  muscleGroup: MuscleGroup;
+  equipment: Equipment;
+  cues: string[];
+}
+
+export interface WorkoutSet {
+  id: string;
+  weightKg: number;
+  reps: number;
+  completed: boolean;
+  isWarmup?: boolean;
+  isPR?: boolean;
+}
+
+export interface WorkoutExercise {
+  exerciseId: string;
+  sets: WorkoutSet[];
+  restSeconds: number;
+}
+
+export interface WorkoutRoutine {
+  id: string;
+  name: string;
+  estimatedMinutes: number;
+  exercises: WorkoutExercise[];
+}
+
+export interface WorkoutSession {
+  id: string;
+  routineName: string;
+  startedAt: string;
+  durationSeconds: number;
+  totalVolumeKg: number;
+  exercises: WorkoutExercise[];
+}
+
+export interface ActiveWorkoutState {
+  id: string;
+  routineId?: string;
+  routineName: string;
+  startedAt: string;
+  exercises: WorkoutExercise[];
+}
+
+export interface RestTimerState {
+  active: boolean;
+  exerciseId: string | null;
+  totalSeconds: number;
+  remainingSeconds: number;
+  endsAtMs: number | null;
+}
+
+export interface PRRecord {
+  exerciseId: string;
+  exerciseName: string;
+  weightKg: number;
+  reps: number;
+  estimated1RMKg: number;
+  kind: 'weight' | '1rm';
+}
+
+export interface WorkoutSummary {
+  session: WorkoutSession;
+  completedSets: number;
+  prs: PRRecord[];
+}
