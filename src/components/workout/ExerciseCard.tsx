@@ -1,6 +1,5 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { Clock, Plus, Trash2 } from 'lucide-react-native';
 
 import { Card } from '@/components/ui/Card';
@@ -20,6 +19,7 @@ import {
   WorkoutExercise,
   WorkoutSet,
 } from '@/types/workout';
+import { hapticSelection } from '@/utils/haptics';
 
 export interface ExerciseCardProps {
   workoutExercise: WorkoutExercise;
@@ -70,7 +70,7 @@ export function ExerciseCard({
             accessibilityRole="button"
             accessibilityLabel={`Rest timer ${workoutExercise.restSeconds} seconds, tap to cycle`}
             onPress={() => {
-              void Haptics.selectionAsync();
+              hapticSelection();
               onCycleRest();
             }}
             style={styles.restPill}
@@ -85,7 +85,7 @@ export function ExerciseCard({
             accessibilityRole="button"
             accessibilityLabel={`Remove ${exercise?.name ?? 'exercise'}`}
             onPress={() => {
-              void Haptics.selectionAsync();
+              hapticSelection();
               onRemoveExercise();
             }}
             style={styles.removeBtn}

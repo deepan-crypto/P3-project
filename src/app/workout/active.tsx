@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,9 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { Dumbbell, Plus } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -31,6 +28,8 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { WorkoutSummary } from '@/types/workout';
+import { confirmAction } from '@/utils/confirm';
+import { hapticSelection, hapticSuccess } from '@/utils/haptics';
 import {
   countCompletedSets,
   formatDurationHMS,
@@ -42,7 +41,6 @@ const REST_CYCLE = [60, 90, 120] as const;
 
 export default function ActiveWorkoutScreen() {
   const router = useRouter();
-  const pickerRef = useRef<BottomSheetModal>(null);
 
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -66,6 +64,7 @@ export default function ActiveWorkoutScreen() {
   );
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [pickerVisible, setPickerVisible] = useState(false);
   const [summaryModal, setSummaryModal] = useState<WorkoutSummary | null>(null);
 
   useEffect(() => {
@@ -73,7 +72,9 @@ export default function ActiveWorkoutScreen() {
     const updateClock = () => {
       const diff = Math.max(
         0,
-        Math.floor((Date.now() - new Date(activeWorkout.startedAt).getTime()) / 1000)
+        Math.floor(
+          (Date.now() - new Date(activeWorkout.startedAt).getTime()) / 1000
+        )
       );
       setElapsedSeconds(diff);
     };
@@ -88,28 +89,24 @@ export default function ActiveWorkoutScreen() {
   );
 
   const handleDiscard = () => {
-    void Haptics.selectionAsync();
-    Alert.alert(
-      'Discard Workout?',
-      'All sets logged in this session will be lost.',
-      [
-        { text: 'Keep Training', style: 'cancel' },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => {
-            discardWorkout();
-            router.back();
-          },
-        },
-      ]
-    );
+    hapticSelection();
+    confirmAction({
+      title: 'Discard Workout?',
+      message: 'All sets logged in this session will be lost.',
+      confirmText: 'Discard',
+      cancelText: 'Keep Training',
+      destructive: true,
+      onConfirm: () => {
+        discardWorkout();
+        router.back();
+      },
+    });
   };
 
   const commitFinish = () => {
     const result = finishWorkout();
     if (result) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setSummaryModal(result);
     } else {
       router.back();
@@ -120,21 +117,17 @@ export default function ActiveWorkoutScreen() {
     if (!activeWorkout) return;
     const completed = countCompletedSets(activeWorkout.exercises);
     if (completed === 0) {
-      Alert.alert(
-        'No Sets Completed',
-        'Check off at least one set or discard this workout.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              discardWorkout();
-              router.back();
-            },
-          },
-        ]
-      );
+      confirmAction({
+        title: 'No Sets Completed',
+        message: 'You have not checked off any sets yet. Discard this workout?',
+        confirmText: 'Discard',
+        cancelText: 'Keep Training',
+        destructive: true,
+        onConfirm: () => {
+          discardWorkout();
+          router.back();
+        },
+      });
       return;
     }
     commitFinish();
@@ -253,7 +246,7 @@ export default function ActiveWorkoutScreen() {
             variant="secondary"
             fullWidth
             icon={<Plus size={18} color={colors.textPrimary} />}
-            onPress={() => pickerRef.current?.present()}
+            onPress={() => setPickerVisible(true)}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -261,7 +254,8 @@ export default function ActiveWorkoutScreen() {
       <RestTimerBar />
 
       <ExercisePickerSheet
-        sheetRef={pickerRef}
+        visible={pickerVisible}
+        onClose={() => setPickerVisible(false)}
         selectedIds={selectedExerciseIds}
         title="Add Exercise to Workout"
         onSelectExercise={(ex) => addExerciseToWorkout(ex.id)}

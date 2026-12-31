@@ -1,19 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import {
-  BottomSheetBackdrop,
-  BottomSheetBackdropProps,
-  BottomSheetFlatList,
-  BottomSheetModal,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
 import { Check, Plus, Search } from 'lucide-react-native';
 
+import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { Chip } from '@/components/ui/Chip';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useWorkoutStore } from '@/store/useWorkoutStore';
@@ -31,14 +26,16 @@ const MUSCLE_FILTERS: ('All' | MuscleGroup)[] = [
 ];
 
 export interface ExercisePickerSheetProps {
-  sheetRef: React.RefObject<BottomSheetModal | null>;
+  visible: boolean;
+  onClose: () => void;
   selectedIds?: string[];
   title?: string;
   onSelectExercise: (exercise: Exercise) => void;
 }
 
 export function ExercisePickerSheet({
-  sheetRef,
+  visible,
+  onClose,
   selectedIds = [],
   title = 'Add Exercise',
   onSelectExercise,
@@ -46,8 +43,6 @@ export function ExercisePickerSheet({
   const exercises = useWorkoutStore((s) => s.exercises);
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<'All' | MuscleGroup>('All');
-
-  const snapPoints = useMemo(() => ['75%', '92%'], []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,70 +59,59 @@ export function ExercisePickerSheet({
     });
   }, [exercises, query, muscle]);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.76}
-      />
-    ),
-    []
+  const headerNode = (
+    <View style={styles.header}>
+      <Text style={styles.title}>{title}</Text>
+      <View style={styles.searchWrap}>
+        <Search size={17} color={colors.textMuted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search exercise or equipment..."
+          placeholderTextColor={colors.textMuted}
+          style={styles.searchInput}
+        />
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+      >
+        {MUSCLE_FILTERS.map((item) => (
+          <Chip
+            key={item}
+            label={item}
+            selected={muscle === item}
+            onPress={() => setMuscle(item)}
+          />
+        ))}
+      </ScrollView>
+    </View>
   );
 
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      backdropComponent={renderBackdrop}
-      backgroundStyle={styles.sheetBg}
-      handleIndicatorStyle={styles.handle}
-      keyboardBehavior="extend"
-      keyboardBlurBehavior="restore"
+    <AppBottomSheet
+      visible={visible}
+      onClose={onClose}
+      snapPoints={['75%', '92%']}
+      header={headerNode}
+      contentContainerStyle={styles.listContent}
     >
-      <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        <View style={styles.searchWrap}>
-          <Search size={17} color={colors.textMuted} />
-          <BottomSheetTextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search exercise or equipment..."
-            placeholderTextColor={colors.textMuted}
-            style={styles.searchInput}
-          />
+      {filtered.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>No exercises match your search.</Text>
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-        >
-          {MUSCLE_FILTERS.map((item) => (
-            <Chip
-              key={item}
-              label={item}
-              selected={muscle === item}
-              onPress={() => setMuscle(item)}
-            />
-          ))}
-        </ScrollView>
-      </View>
-
-      <BottomSheetFlatList
-        data={filtered}
-        keyExtractor={(item: Exercise) => item.id}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item }: { item: Exercise }) => {
+      ) : (
+        filtered.map((item) => {
           const alreadyAdded = selectedIds.includes(item.id);
           return (
             <PressableScale
+              key={item.id}
               disabled={alreadyAdded}
               onPress={() => {
                 onSelectExercise(item);
-                sheetRef.current?.dismiss();
+                onClose();
               }}
               haptic="selection"
               highlightBorder
@@ -140,10 +124,7 @@ export function ExercisePickerSheet({
                 </Text>
               </View>
               <View
-                style={[
-                  styles.addBadge,
-                  alreadyAdded && styles.addedBadge,
-                ]}
+                style={[styles.addBadge, alreadyAdded && styles.addedBadge]}
               >
                 {alreadyAdded ? (
                   <Check size={16} color={colors.textMuted} />
@@ -153,32 +134,14 @@ export function ExercisePickerSheet({
               </View>
             </PressableScale>
           );
-        }}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>No exercises match your search.</Text>
-          </View>
-        }
-      />
-    </BottomSheetModal>
+        })
+      )}
+    </AppBottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  sheetBg: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  handle: {
-    backgroundColor: colors.borderHighlight,
-    width: 40,
-  },
   header: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.sm,
     gap: spacing.sm,
   },
   title: {
@@ -209,8 +172,6 @@ const styles = StyleSheet.create({
     paddingRight: spacing.md,
   },
   listContent: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.xxl,
     gap: spacing.xs,
   },
   row: {

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -14,7 +13,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import {
   ArrowDown,
   ArrowUp,
@@ -46,6 +44,8 @@ import {
   WorkoutExercise,
   WorkoutRoutine,
 } from '@/types/workout';
+import { showNotice } from '@/utils/confirm';
+import { hapticSelection, hapticSuccess } from '@/utils/haptics';
 
 const MUSCLE_FILTERS: ('All' | MuscleGroup)[] = [
   'All',
@@ -131,7 +131,7 @@ export function RoutineBuilderModal({
 
   const handleAddExercise = (ex: Exercise) => {
     if (drafts.some((d) => d.exerciseId === ex.id)) return;
-    void Haptics.selectionAsync();
+    hapticSelection();
     setDrafts((prev) => [
       ...prev,
       {
@@ -148,7 +148,7 @@ export function RoutineBuilderModal({
   const handleMove = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= drafts.length) return;
-    void Haptics.selectionAsync();
+    hapticSelection();
     setDrafts((prev) => {
       const next = [...prev];
       const [item] = next.splice(index, 1);
@@ -158,7 +158,7 @@ export function RoutineBuilderModal({
   };
 
   const handleRemove = (exerciseId: string) => {
-    void Haptics.selectionAsync();
+    hapticSelection();
     setDrafts((prev) => prev.filter((d) => d.exerciseId !== exerciseId));
   };
 
@@ -174,11 +174,11 @@ export function RoutineBuilderModal({
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      Alert.alert('Routine Name Required', 'Give your routine a short name.');
+      showNotice('Routine Name Required', 'Give your routine a short name.');
       return;
     }
     if (drafts.length === 0) {
-      Alert.alert(
+      showNotice(
         'Add Exercises',
         'Include at least one exercise before saving.'
       );
@@ -214,7 +214,7 @@ export function RoutineBuilderModal({
       });
     }
 
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    hapticSuccess();
     onClose();
   };
 

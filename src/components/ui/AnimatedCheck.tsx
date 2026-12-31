@@ -8,10 +8,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { Check } from 'lucide-react-native';
 
 import { colors, layout, radius, springConfig } from '@/theme/tokens';
+import { hapticMedium, hapticSelection } from '@/utils/haptics';
 
 export interface AnimatedCheckProps {
   checked: boolean;
@@ -43,15 +43,18 @@ export function AnimatedCheck({
     }
   }, [checked, reducedMotion, scale]);
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const animStyle = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      transform: [{ scale: scale.value }],
+    };
+  });
 
   const handlePress = () => {
     if (!checked) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      hapticMedium();
     } else {
-      void Haptics.selectionAsync();
+      hapticSelection();
     }
     onToggle();
   };

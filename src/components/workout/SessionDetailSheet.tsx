@@ -1,19 +1,13 @@
-import React, { useCallback, useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  BottomSheetBackdrop,
-  BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from '@gorhom/bottom-sheet';
 import { Calendar, Clock, Dumbbell, Flame } from 'lucide-react-native';
 
+import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { Card } from '@/components/ui/Card';
 import { useWorkoutStore } from '@/store/useWorkoutStore';
 import {
   colors,
   fontFamilies,
-  layout,
   radius,
   spacing,
   tabularNums,
@@ -28,45 +22,27 @@ import {
 } from '@/utils/units';
 
 export interface SessionDetailSheetProps {
-  sheetRef: React.RefObject<BottomSheetModal | null>;
+  visible: boolean;
   session: WorkoutSession | null;
+  onClose: () => void;
 }
 
 export function SessionDetailSheet({
-  sheetRef,
+  visible,
   session,
+  onClose,
 }: SessionDetailSheetProps) {
   const exercises = useWorkoutStore((s) => s.exercises);
   const unit = useWorkoutStore((s) => s.unit);
 
-  const snapPoints = useMemo(() => ['65%', '88%'], []);
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.76}
-      />
-    ),
-    []
-  );
-
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      backdropComponent={renderBackdrop}
-      backgroundStyle={styles.sheetBg}
-      handleIndicatorStyle={styles.handle}
+    <AppBottomSheet
+      visible={visible && Boolean(session)}
+      onClose={onClose}
+      snapPoints={['65%', '88%']}
     >
       {session ? (
-        <BottomSheetScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
+        <>
           <View style={styles.header}>
             <Text style={styles.kicker}>COMPLETED SESSION</Text>
             <Text style={styles.title}>{session.routineName}</Text>
@@ -132,29 +108,13 @@ export function SessionDetailSheet({
               );
             })}
           </View>
-        </BottomSheetScrollView>
+        </>
       ) : null}
-    </BottomSheetModal>
+    </AppBottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  sheetBg: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  handle: {
-    backgroundColor: colors.borderHighlight,
-    width: 40,
-  },
-  content: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
-  },
   header: {
     gap: 6,
   },

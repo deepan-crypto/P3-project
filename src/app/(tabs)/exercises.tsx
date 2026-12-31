@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -8,16 +8,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {
-  BottomSheetBackdrop,
-  BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
 import { ChevronRight, Search, Trophy, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ExerciseProgressionChart } from '@/components/workout/ExerciseProgressionChart';
@@ -31,6 +25,7 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { Equipment, Exercise, MuscleGroup } from '@/types/workout';
+import { hapticSelection } from '@/utils/haptics';
 import { formatWeight } from '@/utils/units';
 
 const MUSCLE_FILTERS: ('All' | MuscleGroup)[] = [
@@ -53,8 +48,6 @@ const EQUIPMENT_FILTERS: ('All' | Equipment)[] = [
 ];
 
 export default function ExercisesScreen() {
-  const detailRef = useRef<BottomSheetModal>(null);
-
   const exercises = useWorkoutStore((s) => s.exercises);
   const sessions = useWorkoutStore((s) => s.sessions);
   const unit = useWorkoutStore((s) => s.unit);
@@ -67,8 +60,6 @@ export default function ExercisesScreen() {
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(
     null
   );
-
-  const snapPoints = useMemo(() => ['72%', '92%'], []);
 
   const bestWeightByExercise = useMemo(() => {
     const map = new Map<string, number>();
@@ -107,22 +98,9 @@ export default function ExercisesScreen() {
     });
   }, [exercises, query, muscleFilter, equipmentFilter]);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.76}
-      />
-    ),
-    []
-  );
-
   const handleOpenDetail = (exercise: Exercise) => {
-    void Haptics.selectionAsync();
+    hapticSelection();
     setSelectedExercise(exercise);
-    detailRef.current?.present();
   };
 
   return (
@@ -235,19 +213,13 @@ export default function ExercisesScreen() {
         }
       />
 
-      <BottomSheetModal
-        ref={detailRef}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        backdropComponent={renderBackdrop}
-        backgroundStyle={styles.sheetBg}
-        handleIndicatorStyle={styles.handle}
+      <AppBottomSheet
+        visible={Boolean(selectedExercise)}
+        onClose={() => setSelectedExercise(null)}
+        snapPoints={['72%', '92%']}
       >
         {selectedExercise ? (
-          <BottomSheetScrollView
-            contentContainerStyle={styles.sheetContent}
-            showsVerticalScrollIndicator={false}
-          >
+          <>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetKicker}>EXERCISE DETAIL</Text>
               <Text style={styles.sheetTitle}>{selectedExercise.name}</Text>
@@ -282,9 +254,9 @@ export default function ExercisesScreen() {
                 ))}
               </View>
             </Card>
-          </BottomSheetScrollView>
+          </>
         ) : null}
-      </BottomSheetModal>
+      </AppBottomSheet>
     </SafeAreaView>
   );
 }
@@ -425,22 +397,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textMuted,
     textAlign: 'center',
-  },
-  sheetBg: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  handle: {
-    backgroundColor: colors.borderHighlight,
-    width: 40,
-  },
-  sheetContent: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
   },
   sheetHeader: {
     gap: 6,

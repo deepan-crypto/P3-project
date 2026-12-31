@@ -69,13 +69,19 @@ export function RingTimer({
     }
   }, [isFinalCountdown, reducedMotion, pulse]);
 
-  const animatedCircleProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * (1 - animatedProgress.value),
-  }));
+  const animatedCircleProps = useAnimatedProps(() => {
+    'worklet';
+    return {
+      strokeDashoffset: circumference * (1 - animatedProgress.value),
+    };
+  });
 
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulse.value }],
-  }));
+  const pulseStyle = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      transform: [{ scale: pulse.value }],
+    };
+  });
 
   const ringColor = isFinalCountdown ? colors.alert : colors.accent;
 
@@ -87,7 +93,11 @@ export function RingTimer({
         pulseStyle,
       ]}
     >
-      <Svg width={size} height={size} style={styles.svg}>
+      <Svg
+        width={size}
+        height={size}
+        style={[styles.svg, { transform: [{ rotate: '-90deg' }] }]}
+      >
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -105,8 +115,6 @@ export function RingTimer({
           strokeDasharray={`${circumference} ${circumference}`}
           strokeLinecap="round"
           fill="none"
-          rotation="-90"
-          origin={`${size / 2}, ${size / 2}`}
           animatedProps={animatedCircleProps}
         />
       </Svg>

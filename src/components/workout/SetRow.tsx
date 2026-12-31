@@ -20,7 +20,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { Flame, Trash2 } from 'lucide-react-native';
 
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
@@ -34,6 +33,7 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { WeightUnit, WorkoutSet } from '@/types/workout';
+import { hapticSelection, hapticWarning } from '@/utils/haptics';
 import { displayToKg, kgToDisplay } from '@/utils/units';
 
 export interface SetRowProps {
@@ -66,10 +66,13 @@ function PRBadge() {
     );
   }, [reducedMotion, pop, shimmer]);
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: pop.value }],
-    opacity: 0.88 + shimmer.value * 0.12,
-  }));
+  const style = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      transform: [{ scale: pop.value }],
+      opacity: 0.88 + shimmer.value * 0.12,
+    };
+  });
 
   return (
     <Animated.View style={[styles.prBadge, style]}>
@@ -121,13 +124,16 @@ export function SetRow({
       : withTiming(set.completed ? 1 : 0, { duration: 220 });
   }, [set.completed, reducedMotion, completedProgress]);
 
-  const rowBgStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      completedProgress.value,
-      [0, 1],
-      [colors.surface, colors.accentRowSweep]
-    ),
-  }));
+  const rowBgStyle = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      backgroundColor: interpolateColor(
+        completedProgress.value,
+        [0, 1],
+        [colors.surface, colors.accentRowSweep]
+      ),
+    };
+  });
 
   const handleWeightChange = (text: string) => {
     const cleaned = text.replace(/[^0-9.]/g, '');
@@ -152,12 +158,12 @@ export function SetRow({
   };
 
   const handleToggleWarmup = () => {
-    void Haptics.selectionAsync();
+    hapticSelection();
     onUpdateSet({ isWarmup: !set.isWarmup });
   };
 
   const handleDeletePress = () => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    hapticWarning();
     swipeableRef.current?.close();
     onDelete();
   };
@@ -263,6 +269,8 @@ export function SetRow({
           ref={swipeableRef}
           friction={2}
           rightThreshold={36}
+          dragOffsetFromRight={-16}
+          dragOffsetFromLeft={1000}
           overshootRight={false}
           renderRightActions={renderRightActions}
         >

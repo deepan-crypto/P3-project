@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Dimensions,
   Pressable,
@@ -7,8 +7,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
 import { BarChart, barDataItem } from 'react-native-gifted-charts';
 import { useReducedMotion } from 'react-native-reanimated';
 import { ChevronRight, Settings2 } from 'lucide-react-native';
@@ -29,6 +27,7 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { RestDurationOption, WorkoutSession } from '@/types/workout';
+import { hapticSelection } from '@/utils/haptics';
 import {
   countCompletedSets,
   formatDurationMinutes,
@@ -42,7 +41,6 @@ import {
 const REST_OPTIONS: RestDurationOption[] = [60, 90, 120];
 
 export default function ProgressScreen() {
-  const detailSheetRef = useRef<BottomSheetModal>(null);
   const reducedMotion = useReducedMotion();
 
   const sessions = useWorkoutStore((s) => s.sessions);
@@ -103,7 +101,9 @@ export default function ProgressScreen() {
     const bars: barDataItem[] = weekDays.map((d, idx) => {
       const valKg = dayValuesKg[idx];
       const displayVol =
-        unit === 'kg' ? Math.round(valKg) : Math.round(kgToDisplay(valKg, 'lb'));
+        unit === 'kg'
+          ? Math.round(valKg)
+          : Math.round(kgToDisplay(valKg, 'lb'));
       const isHighlight =
         valKg > 0 && (d.isToday || (maxDayKg > 0 && valKg === maxDayKg));
 
@@ -111,7 +111,6 @@ export default function ProgressScreen() {
         value: displayVol,
         label: d.shortLabel,
         frontColor: isHighlight ? colors.accent : colors.chartBarMuted,
-        topLabelComponent: undefined,
       };
     });
 
@@ -128,9 +127,8 @@ export default function ProgressScreen() {
   }, [sessions, unit]);
 
   const handleOpenSession = (session: WorkoutSession) => {
-    void Haptics.selectionAsync();
+    hapticSelection();
     setSelectedSession(session);
-    detailSheetRef.current?.present();
   };
 
   return (
@@ -168,9 +166,7 @@ export default function ProgressScreen() {
           </PressableScale>
         </View>
 
-        <Card
-          style={styles.chartCard}
-        >
+        <Card style={styles.chartCard}>
           <View
             style={styles.chartInner}
             onLayout={(e) => {
@@ -216,7 +212,7 @@ export default function ProgressScreen() {
             <View style={styles.modeToggle}>
               <Pressable
                 onPress={() => {
-                  void Haptics.selectionAsync();
+                  hapticSelection();
                   setChartMode('1rm');
                 }}
                 style={[
@@ -235,7 +231,7 @@ export default function ProgressScreen() {
               </Pressable>
               <Pressable
                 onPress={() => {
-                  void Haptics.selectionAsync();
+                  hapticSelection();
                   setChartMode('weight');
                 }}
                 style={[
@@ -302,7 +298,7 @@ export default function ProgressScreen() {
                   <Pressable
                     key={u}
                     onPress={() => {
-                      void Haptics.selectionAsync();
+                      hapticSelection();
                       setUnit(u);
                     }}
                     style={[
@@ -340,7 +336,7 @@ export default function ProgressScreen() {
                   <Pressable
                     key={sec}
                     onPress={() => {
-                      void Haptics.selectionAsync();
+                      hapticSelection();
                       setDefaultRestSeconds(sec);
                     }}
                     style={[
@@ -400,7 +396,11 @@ export default function ProgressScreen() {
         </View>
       </ScrollView>
 
-      <SessionDetailSheet sheetRef={detailSheetRef} session={selectedSession} />
+      <SessionDetailSheet
+        visible={Boolean(selectedSession)}
+        session={selectedSession}
+        onClose={() => setSelectedSession(null)}
+      />
     </SafeAreaView>
   );
 }

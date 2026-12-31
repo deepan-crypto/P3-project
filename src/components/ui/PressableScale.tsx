@@ -12,9 +12,9 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 
 import { colors, springConfig } from '@/theme/tokens';
+import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -46,9 +46,8 @@ export function PressableScale({
   const reducedMotion = useReducedMotion();
 
   const animatedStyle = useAnimatedStyle(() => {
-    const scale = reducedMotion
-      ? 1
-      : 1 - pressed.value * (1 - scaleTo);
+    'worklet';
+    const scale = reducedMotion ? 1 : 1 - pressed.value * (1 - scaleTo);
 
     if (highlightBorder) {
       return {
@@ -64,7 +63,7 @@ export function PressableScale({
     return {
       transform: [{ scale }],
     };
-  }, [reducedMotion, scaleTo, highlightBorder, defaultBorderColor, activeBorderColor]);
+  });
 
   return (
     <AnimatedPressable
@@ -84,9 +83,9 @@ export function PressableScale({
       }}
       onPress={(e) => {
         if (haptic === 'light') {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          hapticLight();
         } else if (haptic === 'selection') {
-          void Haptics.selectionAsync();
+          hapticSelection();
         }
         onPress?.(e);
       }}

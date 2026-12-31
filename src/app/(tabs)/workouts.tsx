@@ -1,20 +1,12 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import {
-  BottomSheetBackdrop,
-  BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import {
   Clock,
   Edit3,
@@ -22,8 +14,9 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
@@ -39,11 +32,11 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { WorkoutRoutine } from '@/types/workout';
+import { confirmAction } from '@/utils/confirm';
+import { hapticSelection } from '@/utils/haptics';
 
 export default function WorkoutsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const previewRef = useRef<BottomSheetModal>(null);
 
   const routines = useWorkoutStore((s) => s.routines);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -63,59 +56,40 @@ export default function WorkoutsScreen() {
     [routines, previewRoutineId]
   );
 
-  const snapPoints = useMemo(() => ['65%', '88%'], []);
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.76}
-      />
-    ),
-    []
-  );
-
   const handleOpenPreview = (routine: WorkoutRoutine) => {
+    hapticSelection();
     setPreviewRoutineId(routine.id);
-    previewRef.current?.present();
   };
 
   const handleStartRoutine = (routineId: string) => {
-    previewRef.current?.dismiss();
+    setPreviewRoutineId(null);
     startWorkoutFromRoutine(routineId);
     router.push('/workout/active');
   };
 
   const handleCreateNew = () => {
-    void Haptics.selectionAsync();
+    hapticSelection();
     setEditingRoutine(null);
     setBuilderVisible(true);
   };
 
   const handleEdit = (routine: WorkoutRoutine) => {
-    previewRef.current?.dismiss();
+    setPreviewRoutineId(null);
     setEditingRoutine(routine);
     setBuilderVisible(true);
   };
 
   const handleDelete = (routine: WorkoutRoutine) => {
-    Alert.alert(
-      'Delete Routine?',
-      `Remove "${routine.name}" from your saved routines?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            previewRef.current?.dismiss();
-            deleteRoutine(routine.id);
-          },
-        },
-      ]
-    );
+    confirmAction({
+      title: 'Delete Routine?',
+      message: `Remove "${routine.name}" from your saved routines?`,
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        setPreviewRoutineId(null);
+        deleteRoutine(routine.id);
+      },
+    });
   };
 
   return (
@@ -125,7 +99,7 @@ export default function WorkoutsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerTextWrap}>
             <Text style={styles.title}>Workouts</Text>
             <Text style={styles.subtitle}>
               Tap any routine to preview or build your own
@@ -173,13 +147,15 @@ export default function WorkoutsScreen() {
                 .join(' · ');
 
               return (
-                <Card
-                  key={routine.id}
-                  onPress={() => handleOpenPreview(routine)}
-                  style={styles.routineCard}
-                >
+                <Card key={routine.id} noPadding style={styles.routineCardOuter}>
                   <View style={styles.cardTop}>
-                    <View style={styles.cardTitleWrap}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`Preview ${routine.name}`}
+                      onPress={() => handleOpenPreview(routine)}
+                      haptic="selection"
+                      style={styles.cardTitleWrap}
+                    >
                       <Text style={styles.routineName}>{routine.name}</Text>
                       <View style={styles.metaRow}>
                         <Clock size={13} color={colors.textMuted} />
@@ -189,7 +165,7 @@ export default function WorkoutsScreen() {
                           sets
                         </Text>
                       </View>
-                    </View>
+                    </PressableScale>
 
                     <PressableScale
                       accessibilityRole="button"
@@ -206,18 +182,23 @@ export default function WorkoutsScreen() {
                     </PressableScale>
                   </View>
 
-                  <Text numberOfLines={2} style={styles.exercisePreview}>
-                    {previewNames}
-                    {routine.exercises.length > 3
-                      ? ` +${routine.exercises.length - 3} more`
-                      : ''}
-                  </Text>
+                  <Pressable
+                    onPress={() => handleOpenPreview(routine)}
+                    style={styles.cardBodyPressable}
+                  >
+                    <Text numberOfLines={2} style={styles.exercisePreview}>
+                      {previewNames}
+                      {routine.exercises.length > 3
+                        ? ` +${routine.exercises.length - 3} more`
+                        : ''}
+                    </Text>
 
-                  <View style={styles.tagsRow}>
-                    {Array.from(muscleSet).map((m) => (
-                      <Chip key={m} label={m} />
-                    ))}
-                  </View>
+                    <View style={styles.tagsRow}>
+                      {Array.from(muscleSet).map((m) => (
+                        <Chip key={m} label={m} />
+                      ))}
+                    </View>
+                  </Pressable>
                 </Card>
               );
             })}
@@ -225,103 +206,92 @@ export default function WorkoutsScreen() {
         )}
       </ScrollView>
 
-      <BottomSheetModal
-        ref={previewRef}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        backdropComponent={renderBackdrop}
-        backgroundStyle={styles.sheetBg}
-        handleIndicatorStyle={styles.handle}
+      <AppBottomSheet
+        visible={Boolean(previewRoutine)}
+        onClose={() => setPreviewRoutineId(null)}
+        snapPoints={['65%', '88%']}
+        footer={
+          previewRoutine ? (
+            <Button
+              title="Start Workout"
+              fullWidth
+              icon={
+                <Play
+                  size={16}
+                  color={colors.onAccent}
+                  fill={colors.onAccent}
+                />
+              }
+              onPress={() => handleStartRoutine(previewRoutine.id)}
+            />
+          ) : null
+        }
       >
         {previewRoutine ? (
-          <View style={styles.sheetRoot}>
-            <BottomSheetScrollView
-              contentContainerStyle={styles.sheetScroll}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.sheetHeader}>
-                <View style={styles.sheetTitleBlock}>
-                  <Text style={styles.sheetKicker}>ROUTINE PREVIEW</Text>
-                  <Text style={styles.sheetTitle}>{previewRoutine.name}</Text>
-                  <Text style={styles.metaText}>
-                    {previewRoutine.estimatedMinutes} min ·{' '}
-                    {previewRoutine.exercises.length} exercises
-                  </Text>
-                </View>
-
-                <View style={styles.sheetHeaderActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit routine"
-                    onPress={() => handleEdit(previewRoutine)}
-                    style={styles.sheetIconBtn}
-                  >
-                    <Edit3 size={17} color={colors.textPrimary} />
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete routine"
-                    onPress={() => handleDelete(previewRoutine)}
-                    style={styles.sheetIconBtn}
-                  >
-                    <Trash2 size={17} color={colors.alert} />
-                  </Pressable>
-                </View>
+          <>
+            <View style={styles.sheetHeader}>
+              <View style={styles.sheetTitleBlock}>
+                <Text style={styles.sheetKicker}>ROUTINE PREVIEW</Text>
+                <Text style={styles.sheetTitle}>{previewRoutine.name}</Text>
+                <Text style={styles.metaText}>
+                  {previewRoutine.estimatedMinutes} min ·{' '}
+                  {previewRoutine.exercises.length} exercises
+                </Text>
               </View>
 
-              <View style={styles.previewList}>
-                {previewRoutine.exercises.map((item, idx) => {
-                  const ex = exercises.find((e) => e.id === item.exerciseId);
-                  const workingSets = item.sets.filter((s) => !s.isWarmup);
-                  const targetReps = workingSets[0]?.reps ?? item.sets[0]?.reps ?? 10;
-                  return (
-                    <Card
-                      key={item.exerciseId}
-                      elevated
-                      style={styles.previewRowCard}
-                    >
-                      <View style={styles.previewRow}>
-                        <View style={styles.previewIndex}>
-                          <Text style={styles.previewIndexText}>{idx + 1}</Text>
-                        </View>
-                        <View style={styles.previewInfo}>
-                          <Text style={styles.previewName}>
-                            {ex?.name ?? 'Exercise'}
-                          </Text>
-                          <Text style={styles.previewDetail}>
-                            {item.sets.length} sets × {targetReps} reps · Rest{' '}
-                            {item.restSeconds}s
-                          </Text>
-                        </View>
-                      </View>
-                    </Card>
-                  );
-                })}
+              <View style={styles.sheetHeaderActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit routine"
+                  onPress={() => handleEdit(previewRoutine)}
+                  style={styles.sheetIconBtn}
+                >
+                  <Edit3 size={17} color={colors.textPrimary} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete routine"
+                  onPress={() => handleDelete(previewRoutine)}
+                  style={styles.sheetIconBtn}
+                >
+                  <Trash2 size={17} color={colors.alert} />
+                </Pressable>
               </View>
-            </BottomSheetScrollView>
-
-            <View
-              style={[
-                styles.stickyFooter,
-                { paddingBottom: Math.max(insets.bottom, spacing.md) },
-              ]}
-            >
-              <Button
-                title="Start Workout"
-                fullWidth
-                icon={
-                  <Play
-                    size={16}
-                    color={colors.onAccent}
-                    fill={colors.onAccent}
-                  />
-                }
-                onPress={() => handleStartRoutine(previewRoutine.id)}
-              />
             </View>
-          </View>
+
+            <View style={styles.previewList}>
+              {previewRoutine.exercises.map((item, idx) => {
+                const ex = exercises.find((e) => e.id === item.exerciseId);
+                const workingSets = item.sets.filter((s) => !s.isWarmup);
+                const targetReps =
+                  workingSets[0]?.reps ?? item.sets[0]?.reps ?? 10;
+                return (
+                  <Card
+                    key={item.exerciseId}
+                    elevated
+                    style={styles.previewRowCard}
+                  >
+                    <View style={styles.previewRow}>
+                      <View style={styles.previewIndex}>
+                        <Text style={styles.previewIndexText}>{idx + 1}</Text>
+                      </View>
+                      <View style={styles.previewInfo}>
+                        <Text style={styles.previewName}>
+                          {ex?.name ?? 'Exercise'}
+                        </Text>
+                        <Text style={styles.previewDetail}>
+                          {item.sets.length} sets × {targetReps} reps · Rest{' '}
+                          {item.restSeconds}s
+                        </Text>
+                      </View>
+                    </View>
+                  </Card>
+                );
+              })}
+            </View>
+          </>
         ) : null}
-      </BottomSheetModal>
+      </AppBottomSheet>
 
       <RoutineBuilderModal
         visible={builderVisible}
@@ -347,6 +317,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+  },
+  headerTextWrap: {
+    flex: 1,
   },
   title: {
     fontFamily: fontFamilies.extraBold,
@@ -377,7 +350,8 @@ const styles = StyleSheet.create({
   list: {
     gap: layout.cardGap,
   },
-  routineCard: {
+  routineCardOuter: {
+    padding: spacing.md,
     gap: spacing.sm,
   },
   cardTop: {
@@ -415,6 +389,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  cardBodyPressable: {
+    gap: spacing.sm,
+  },
   exercisePreview: {
     fontFamily: fontFamilies.medium,
     fontSize: 13,
@@ -441,25 +418,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textMuted,
     textAlign: 'center',
-  },
-  sheetBg: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
-  handle: {
-    backgroundColor: colors.borderHighlight,
-    width: 40,
-  },
-  sheetRoot: {
-    flex: 1,
-  },
-  sheetScroll: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: 110,
-    gap: spacing.md,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -537,17 +495,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textMuted,
     ...tabularNums,
-  },
-  stickyFooter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
 });

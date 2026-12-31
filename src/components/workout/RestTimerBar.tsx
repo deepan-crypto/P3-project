@@ -6,7 +6,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 
 import { PressableScale } from '@/components/ui/PressableScale';
 import { RingTimer } from '@/components/ui/RingTimer';
@@ -20,6 +19,7 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { RestDurationOption } from '@/types/workout';
+import { hapticLight, hapticSelection } from '@/utils/haptics';
 
 const PRESETS: RestDurationOption[] = [60, 90, 120];
 
@@ -55,7 +55,7 @@ export function RestTimerBar() {
       lastBeepSecond.current !== restTimer.remainingSeconds
     ) {
       lastBeepSecond.current = restTimer.remainingSeconds;
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      hapticLight();
     }
   }, [restTimer.active, restTimer.remainingSeconds]);
 
@@ -83,7 +83,7 @@ export function RestTimerBar() {
                 accessibilityRole="button"
                 accessibilityLabel={`Set rest timer to ${preset} seconds`}
                 onPress={() => {
-                  void Haptics.selectionAsync();
+                  hapticSelection();
                   setRestTimerDuration(preset);
                 }}
                 style={[styles.presetChip, selected && styles.presetChipActive]}

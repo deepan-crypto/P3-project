@@ -1,11 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
 import {
   ChevronRight,
@@ -30,6 +29,7 @@ import {
   tabularNums,
 } from '@/theme/tokens';
 import { WorkoutSession } from '@/types/workout';
+import { hapticSelection } from '@/utils/haptics';
 import {
   countCompletedSets,
   formatDurationMinutes,
@@ -42,7 +42,6 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const detailSheetRef = useRef<BottomSheetModal>(null);
 
   const routines = useWorkoutStore((s) => s.routines);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -120,8 +119,8 @@ export default function HomeScreen() {
   };
 
   const handleOpenSession = (session: WorkoutSession) => {
+    hapticSelection();
     setSelectedSession(session);
-    detailSheetRef.current?.present();
   };
 
   return (
@@ -235,7 +234,13 @@ export default function HomeScreen() {
                 title={`Start Today's Routine: ${todayRoutine.name}`}
                 variant="primary"
                 fullWidth
-                icon={<Play size={16} color={colors.onAccent} fill={colors.onAccent} />}
+                icon={
+                  <Play
+                    size={16}
+                    color={colors.onAccent}
+                    fill={colors.onAccent}
+                  />
+                }
                 onPress={handleStartTodayRoutine}
               />
             ) : null}
@@ -299,7 +304,11 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <SessionDetailSheet sheetRef={detailSheetRef} session={selectedSession} />
+      <SessionDetailSheet
+        visible={Boolean(selectedSession)}
+        session={selectedSession}
+        onClose={() => setSelectedSession(null)}
+      />
     </SafeAreaView>
   );
 }
