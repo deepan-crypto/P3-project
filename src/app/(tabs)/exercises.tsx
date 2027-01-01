@@ -169,6 +169,7 @@ export default function ExercisesScreen() {
       </View>
 
       <FlatList
+        style={styles.list}
         data={filtered}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -330,6 +331,9 @@ const styles = StyleSheet.create({
   chipsRow: {
     gap: spacing.xs,
     paddingRight: spacing.md,
+  },
+  list: {
+    flex: 1,
   },
   listContent: {
     paddingHorizontal: layout.screenPadding,

@@ -3,6 +3,7 @@ import {
   Pressable,
   PressableProps,
   StyleProp,
+  StyleSheet,
   ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -15,8 +16,6 @@ import Animated, {
 
 import { colors, springConfig } from '@/theme/tokens';
 import { hapticLight, hapticSelection } from '@/utils/haptics';
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
   children: React.ReactNode;
@@ -45,6 +44,40 @@ export function PressableScale({
   const pressed = useSharedValue(0);
   const reducedMotion = useReducedMotion();
 
+  const flattened = StyleSheet.flatten(style) ?? {};
+  const outerLayoutStyle: ViewStyle = {
+    ...(flattened.flex !== undefined ? { flex: flattened.flex } : {}),
+    ...(flattened.flexGrow !== undefined
+      ? { flexGrow: flattened.flexGrow }
+      : {}),
+    ...(flattened.flexShrink !== undefined
+      ? { flexShrink: flattened.flexShrink }
+      : {}),
+    ...(flattened.width !== undefined ? { width: flattened.width } : {}),
+    ...(flattened.alignSelf !== undefined
+      ? { alignSelf: flattened.alignSelf }
+      : {}),
+    ...(flattened.margin !== undefined ? { margin: flattened.margin } : {}),
+    ...(flattened.marginTop !== undefined
+      ? { marginTop: flattened.marginTop }
+      : {}),
+    ...(flattened.marginBottom !== undefined
+      ? { marginBottom: flattened.marginBottom }
+      : {}),
+    ...(flattened.marginLeft !== undefined
+      ? { marginLeft: flattened.marginLeft }
+      : {}),
+    ...(flattened.marginRight !== undefined
+      ? { marginRight: flattened.marginRight }
+      : {}),
+    ...(flattened.marginHorizontal !== undefined
+      ? { marginHorizontal: flattened.marginHorizontal }
+      : {}),
+    ...(flattened.marginVertical !== undefined
+      ? { marginVertical: flattened.marginVertical }
+      : {}),
+  };
+
   const animatedStyle = useAnimatedStyle(() => {
     'worklet';
     const scale = reducedMotion ? 1 : 1 - pressed.value * (1 - scaleTo);
@@ -66,7 +99,7 @@ export function PressableScale({
   });
 
   return (
-    <AnimatedPressable
+    <Pressable
       {...rest}
       disabled={disabled}
       onPressIn={(e) => {
@@ -89,9 +122,23 @@ export function PressableScale({
         }
         onPress?.(e);
       }}
-      style={[style, animatedStyle]}
+      style={outerLayoutStyle}
     >
-      {children}
-    </AnimatedPressable>
+      <Animated.View style={[style, styles.innerResetMargin, animatedStyle]}>
+        {children}
+      </Animated.View>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  innerResetMargin: {
+    margin: 0,
+    marginTop: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+    marginRight: 0,
+    marginHorizontal: 0,
+    marginVertical: 0,
+  },
+});

@@ -107,9 +107,11 @@ export function ExerciseProgressionChart({
     })
   );
 
+  const yAxisWidth = 48;
+  const plotWidth = Math.max(170, chartWidth - yAxisWidth);
   const spacingStep =
     points.length > 1
-      ? Math.max(28, Math.floor((chartWidth - 44) / (points.length - 1)))
+      ? Math.max(24, Math.floor((plotWidth - 46) / (points.length - 1)))
       : 60;
 
   return (
@@ -117,7 +119,7 @@ export function ExerciseProgressionChart({
       style={styles.wrap}
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
-        if (w > 120) setChartWidth(w - 28);
+        if (w > 140) setChartWidth(w - 8);
       }}
     >
       <View style={styles.topBadgeRow}>
@@ -130,7 +132,7 @@ export function ExerciseProgressionChart({
 
       <LineChart
         data={chartData}
-        width={chartWidth}
+        width={plotWidth}
         height={height}
         curved
         areaChart
@@ -146,9 +148,10 @@ export function ExerciseProgressionChart({
         noOfSections={3}
         yAxisOffset={yMin}
         maxValue={yMax - yMin}
-        initialSpacing={14}
-        endSpacing={14}
+        initialSpacing={18}
+        endSpacing={24}
         spacing={spacingStep}
+        disableScroll
         rulesColor={colors.border}
         rulesType="solid"
         yAxisColor={colors.transparent}
@@ -156,7 +159,7 @@ export function ExerciseProgressionChart({
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}
         yAxisLabelSuffix={` ${unit}`}
-        yAxisLabelWidth={50}
+        yAxisLabelWidth={yAxisWidth}
         pointerConfig={{
           pointerStripColor: colors.borderHighlight,
           pointerStripWidth: 1.5,
@@ -164,6 +167,7 @@ export function ExerciseProgressionChart({
           radius: 5,
           pointerLabelWidth: 124,
           pointerLabelHeight: 38,
+          shiftPointerLabelX: -20,
           activatePointersOnLongPress: false,
           autoAdjustPointerLabelPosition: true,
           pointerLabelComponent: (

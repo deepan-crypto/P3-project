@@ -131,6 +131,13 @@ export default function ProgressScreen() {
     setSelectedSession(session);
   };
 
+  const barPlotWidth = Math.max(200, chartWidth);
+  const barWidth = Math.max(16, Math.min(28, Math.floor(barPlotWidth / 12)));
+  const barSpacing = Math.max(
+    8,
+    Math.floor((barPlotWidth - barWidth * 7) / 8)
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -171,17 +178,19 @@ export default function ProgressScreen() {
             style={styles.chartInner}
             onLayout={(e) => {
               const w = e.nativeEvent.layout.width;
-              if (w > 160) setChartWidth(w - 18);
+              if (w > 160) setChartWidth(w - 8);
             }}
           >
             <Text style={styles.cardTitle}>Weekly Volume</Text>
             <BarChart
               data={weeklyBarData.bars}
-              width={chartWidth}
+              width={barPlotWidth}
               height={138}
-              barWidth={Math.max(18, Math.floor((chartWidth - 90) / 7))}
-              spacing={Math.max(10, Math.floor((chartWidth - 170) / 7))}
-              initialSpacing={10}
+              barWidth={barWidth}
+              spacing={barSpacing}
+              initialSpacing={barSpacing}
+              endSpacing={barSpacing}
+              yAxisLabelWidth={0}
               barBorderTopLeftRadius={6}
               barBorderTopRightRadius={6}
               noOfSections={3}
@@ -192,6 +201,7 @@ export default function ProgressScreen() {
               xAxisColor={colors.border}
               rulesColor={colors.border}
               rulesType="solid"
+              disableScroll
               xAxisLabelTextStyle={styles.barLabel}
               isAnimated={!reducedMotion}
               animationDuration={320}
@@ -294,7 +304,14 @@ export default function ProgressScreen() {
             <View style={styles.segmented}>
               {(['kg', 'lb'] as const).map((u) => {
                 const active = unit === u;
-                return (
+                const barPlotWidth = Math.max(200, chartWidth);
+  const barWidth = Math.max(16, Math.min(28, Math.floor(barPlotWidth / 12)));
+  const barSpacing = Math.max(
+    8,
+    Math.floor((barPlotWidth - barWidth * 7) / 8)
+  );
+
+  return (
                   <Pressable
                     key={u}
                     onPress={() => {
@@ -332,7 +349,14 @@ export default function ProgressScreen() {
             <View style={styles.segmented}>
               {REST_OPTIONS.map((sec) => {
                 const active = defaultRestSeconds === sec;
-                return (
+                const barPlotWidth = Math.max(200, chartWidth);
+  const barWidth = Math.max(16, Math.min(28, Math.floor(barPlotWidth / 12)));
+  const barSpacing = Math.max(
+    8,
+    Math.floor((barPlotWidth - barWidth * 7) / 8)
+  );
+
+  return (
                   <Pressable
                     key={sec}
                     onPress={() => {
@@ -526,13 +550,16 @@ const styles = StyleSheet.create({
   },
   settingRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingVertical: 4,
   },
   settingInfo: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 160,
     gap: 2,
   },
   settingTitle: {

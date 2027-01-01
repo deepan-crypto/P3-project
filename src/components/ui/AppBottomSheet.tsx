@@ -42,20 +42,32 @@ export function AppBottomSheet({
 }: AppBottomSheetProps) {
   const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheetModal>(null);
+  const isPresentedRef = useRef(false);
 
+  const snapPointsKey = customSnapPoints?.join('|') ?? '70%|90%';
   const snapPoints = useMemo(
-    () => customSnapPoints ?? ['70%', '90%'],
-    [customSnapPoints]
+    () => (customSnapPoints ? [...customSnapPoints] : ['70%', '90%']),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [snapPointsKey]
   );
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    if (visible) {
+    if (visible && !isPresentedRef.current) {
+      isPresentedRef.current = true;
       sheetRef.current?.present();
-    } else {
+    } else if (!visible && isPresentedRef.current) {
+      isPresentedRef.current = false;
       sheetRef.current?.dismiss();
     }
   }, [visible]);
+
+  const handleNativeDismiss = useCallback(() => {
+    if (isPresentedRef.current) {
+      isPresentedRef.current = false;
+      onClose();
+    }
+  }, [onClose]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -63,6 +75,7 @@ export function AppBottomSheet({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
+        pressBehavior="close"
         opacity={0.76}
       />
     ),
@@ -135,9 +148,11 @@ export function AppBottomSheet({
       snapPoints={snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose
-      onDismiss={onClose}
+      enableDismissOnClose
+      stackBehavior="replace"
+      onDismiss={handleNativeDismiss}
       backdropComponent={renderBackdrop}
-      footerComponent={footer ? renderFooter : undefined}
+      footerComponent={renderFooter}
       backgroundStyle={styles.sheetBg}
       handleIndicatorStyle={styles.handle}
       keyboardBehavior="extend"
@@ -147,7 +162,10 @@ export function AppBottomSheet({
       <BottomSheetScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, spacing.xl) + (footer ? 84 : 0) },
+          {
+            paddingBottom:
+              Math.max(insets.bottom, spacing.xl) + (footer ? 88 : 0),
+          },
           contentContainerStyle,
         ]}
         keyboardShouldPersistTaps="handled"

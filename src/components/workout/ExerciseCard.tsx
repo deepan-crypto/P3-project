@@ -100,7 +100,7 @@ export function ExerciseCard({
         <Text style={[styles.colLabel, styles.colMetric]}>
           {unit.toUpperCase()}
         </Text>
-        <Text style={[styles.colLabel, styles.colMetric]}>REPS</Text>
+        <Text style={[styles.colLabel, styles.colReps]}>REPS</Text>
         <Text style={[styles.colLabel, styles.colCheck]}>✓</Text>
       </View>
 
@@ -202,8 +202,8 @@ const styles = StyleSheet.create({
   columnHeaders: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-    gap: spacing.xs,
+    paddingHorizontal: spacing.xxs,
+    gap: 6,
     marginTop: 2,
   },
   colLabel: {
@@ -214,10 +214,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   colSet: {
-    width: 48,
+    width: 40,
   },
   colMetric: {
     flex: 1,
+  },
+  colReps: {
+    flex: 1.15,
   },
   colCheck: {
     width: layout.minTapTarget,

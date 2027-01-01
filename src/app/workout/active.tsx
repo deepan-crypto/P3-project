@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     gap: layout.cardGap,
   },
   scrollWithTimer: {
-    paddingBottom: 170,
+    paddingBottom: 215,
   },
   routinePillWrap: {
     alignItems: 'center',
