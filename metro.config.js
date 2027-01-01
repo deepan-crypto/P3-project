@@ -4,10 +4,9 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 
 const extraBlockList = [
-  /[/\\]android[/\\]\.gradle[/\\].*/,
-  /[/\\]android[/\\]build[/\\].*/,
-  /[/\\]android[/\\]app[/\\]build[/\\].*/,
-  /[/\\]android[/\\]app[/\\]\.cxx[/\\].*/,
+  /[/\\]admin-panel[/\\].*/,
+  /[/\\]android[/\\].*/,
+  /[/\\]\.expo-export-check[/\\].*/,
 ];
 
 const existingBlockList = config.resolver.blockList;
@@ -19,7 +18,7 @@ if (Array.isArray(existingBlockList)) {
   config.resolver.blockList = extraBlockList;
 }
 
-// Keep Metro worker count conservative on Windows to avoid EMFILE on metro-cache.
-config.maxWorkers = 2;
+// Keep Metro worker count to 1 on Windows to prevent EMFILE file-handle exhaustion.
+config.maxWorkers = 1;
 
 module.exports = config;
