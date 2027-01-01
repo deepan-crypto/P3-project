@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import {
+  INITIAL_APP_FEEDBACK,
   INITIAL_ATTENDANCE,
   INITIAL_DIET_PLANS,
   INITIAL_EXERCISES,
@@ -12,6 +13,8 @@ import {
 } from '@/data/mockData';
 import {
   ActiveWorkoutState,
+  AppFeedbackCategory,
+  AppFeedbackEntry,
   AttendanceRecord,
   DietPlan,
   Exercise,
@@ -94,6 +97,7 @@ interface WorkoutStoreState {
   activeDietPlanId: string;
   foodCatalog: FoodItem[];
   foodLog: LoggedFoodEntry[];
+  feedbackEntries: AppFeedbackEntry[];
 
   // Workout lifecycle
   startWorkoutFromRoutine: (routineId: string) => void;
@@ -153,6 +157,14 @@ interface WorkoutStoreState {
   }) => void;
   updateFoodServings: (entryId: string, delta: number) => void;
   removeFoodEntry: (entryId: string) => void;
+
+  // Feedback
+  submitFeedback: (input: {
+    category: AppFeedbackCategory;
+    rating: number;
+    title: string;
+    message: string;
+  }) => void;
 }
 
 const INITIAL_REST_TIMER: RestTimerState = {
@@ -178,6 +190,7 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   activeDietPlanId: INITIAL_DIET_PLANS[0].id,
   foodCatalog: INITIAL_FOOD_CATALOG,
   foodLog: INITIAL_FOOD_LOG,
+  feedbackEntries: INITIAL_APP_FEEDBACK,
 
   startWorkoutFromRoutine: (routineId) => {
     const { routines, sessions } = get();
@@ -770,5 +783,21 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   removeFoodEntry: (entryId) =>
     set((state) => ({
       foodLog: state.foodLog.filter((entry) => entry.id !== entryId),
+    })),
+
+  submitFeedback: (input) =>
+    set((state) => ({
+      feedbackEntries: [
+        {
+          id: nextId('fb'),
+          category: input.category,
+          rating: input.rating,
+          title: input.title.trim(),
+          message: input.message.trim(),
+          createdAt: new Date().toISOString(),
+          status: 'Sent',
+        },
+        ...state.feedbackEntries,
+      ],
     })),
 }));

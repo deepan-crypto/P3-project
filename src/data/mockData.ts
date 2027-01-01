@@ -1,4 +1,5 @@
 import {
+  AppFeedbackEntry,
   AttendanceRecord,
   DietPlan,
   Exercise,
@@ -1070,5 +1071,41 @@ export const INITIAL_FOOD_LOG: LoggedFoodEntry[] = [
     loggedAt: isoDaysAgo(0, 16, 45),
   },
 ];
+
+export const INITIAL_APP_FEEDBACK: AppFeedbackEntry[] = [
+  {
+    id: 'app-fb-1',
+    category: 'Coach',
+    rating: 5,
+    title: 'Bench press cues helped hit a new PR',
+    message: 'Keeping elbows at 45° and leg drive felt super stable today.',
+    createdAt: isoDaysAgo(2, 19, 10),
+    status: 'Reviewed',
+    coachReply: 'Great work! Let us add 2.5 kg next Push Day.',
+  },
+  {
+    id: 'app-fb-2',
+    category: 'Equipment',
+    rating: 4,
+    title: 'Cable pulley #2 needs slight lubrication',
+    message: 'Feels slightly stiff around 35 kg during face pulls.',
+    createdAt: isoDaysAgo(5, 18, 20),
+    status: 'Resolved',
+    coachReply: 'Maintenance greased cable stack #2 this morning.',
+  },
+];
+
+export const HISTORICAL_MONTHLY_ATTENDANCE: {
+  monthKey: string;
+  label: string;
+  visits: number;
+}[] = [
+  { monthKey: '2026-08', label: 'Aug', visits: 14 },
+  { monthKey: '2026-09', label: 'Sep', visits: 17 },
+  { monthKey: '2026-10', label: 'Oct', visits: 19 },
+  { monthKey: '2026-11', label: 'Nov', visits: 18 },
+  { monthKey: '2026-12', label: 'Dec', visits: 21 },
+];
+
 
 

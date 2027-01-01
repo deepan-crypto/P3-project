@@ -73,6 +73,12 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="feedback"
+                options={{
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
                 name="workout/active"
                 options={{
                   presentation: 'fullScreenModal',

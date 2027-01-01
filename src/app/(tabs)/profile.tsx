@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { BarChart, barDataItem } from 'react-native-gifted-charts';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -19,6 +28,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  MessageSquare,
   User,
 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -186,14 +196,20 @@ function CalendarDayButton({ cell, isPresent, onPress }: CalendarDayProps) {
 }
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const reducedMotion = useReducedMotion();
   const membership = useWorkoutStore((s) => s.membership);
   const attendance = useWorkoutStore((s) => s.attendance);
+  const feedbackEntries = useWorkoutStore((s) => s.feedbackEntries);
   const markFeePaid = useWorkoutStore((s) => s.markFeePaid);
   const markFeeUnpaid = useWorkoutStore((s) => s.markFeeUnpaid);
   const toggleFeeReminder = useWorkoutStore((s) => s.toggleFeeReminder);
   const toggleAttendanceDay = useWorkoutStore((s) => s.toggleAttendanceDay);
   const checkInToday = useWorkoutStore((s) => s.checkInToday);
+
+  const [chartWidth, setChartWidth] = useState(
+    Math.max(220, Dimensions.get('window').width - 84)
+  );
 
   const now = new Date();
   const todayKey = toLocalDateKey(now);
@@ -265,6 +281,52 @@ export default function ProfileScreen() {
     todayStart.setHours(0, 0, 0, 0);
     return Math.round((due.getTime() - todayStart.getTime()) / 86400000);
   }, [membership.dueDate]);
+
+  const attendanceBarData = useMemo(() => {
+    const countsByMonth = new Map<string, number>();
+    for (const entry of attendance) {
+      const ym = entry.dateKey.slice(0, 7);
+      countsByMonth.set(ym, (countsByMonth.get(ym) ?? 0) + 1);
+    }
+
+    const months: { ym: string; label: string; visits: number; isCurrent: boolean }[] = [];
+    for (let offset = 5; offset >= 0; offset -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - offset, 1, 12);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('en-US', { month: 'short' });
+      const recorded = countsByMonth.get(ym) ?? 0;
+      // Blend seeded baseline for earlier months if no explicit dates exist that far back
+      const fallback = offset >= 2 ? 15 + ((5 - offset) % 4) * 2 : 0;
+      months.push({
+        ym,
+        label,
+        visits: recorded > 0 ? recorded : fallback,
+        isCurrent: offset === 0,
+      });
+    }
+
+    const maxVisits = Math.max(...months.map((m) => m.visits), 1);
+    const bars: barDataItem[] = months.map((m) => ({
+      value: m.visits,
+      label: m.label,
+      frontColor:
+        m.isCurrent || m.visits === maxVisits
+          ? colors.accent
+          : colors.chartBarMuted,
+    }));
+
+    return {
+      bars,
+      maxValue: Math.max(10, Math.ceil(maxVisits * 1.25)),
+    };
+  }, [attendance, now]);
+
+  const barPlotWidth = Math.max(200, chartWidth);
+  const barWidth = Math.max(18, Math.min(30, Math.floor(barPlotWidth / 10)));
+  const barSpacing = Math.max(
+    8,
+    Math.floor((barPlotWidth - barWidth * 6) / 7)
+  );
 
   const handlePrevMonth = () => {
     hapticSelection();
@@ -513,6 +575,42 @@ export default function ProfileScreen() {
           onPress={handleCheckInToday}
         />
 
+        <Card style={styles.barGraphCard}>
+          <View
+            style={styles.barGraphInner}
+            onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 160) setChartWidth(w - 8);
+            }}
+          >
+            <Text style={styles.sectionLabel}>OVERALL ATTENDANCE (6 MONTHS)</Text>
+            <BarChart
+              data={attendanceBarData.bars}
+              width={barPlotWidth}
+              height={130}
+              barWidth={barWidth}
+              spacing={barSpacing}
+              initialSpacing={barSpacing}
+              endSpacing={barSpacing}
+              yAxisLabelWidth={0}
+              barBorderTopLeftRadius={6}
+              barBorderTopRightRadius={6}
+              noOfSections={3}
+              maxValue={attendanceBarData.maxValue}
+              hideYAxisText
+              yAxisThickness={0}
+              xAxisThickness={1}
+              xAxisColor={colors.border}
+              rulesColor={colors.border}
+              rulesType="solid"
+              disableScroll
+              xAxisLabelTextStyle={styles.barAxisLabel}
+              isAnimated={!reducedMotion}
+              animationDuration={320}
+            />
+          </View>
+        </Card>
+
         <Card style={styles.calendarCard}>
           <View style={styles.monthBar}>
             <PressableScale
@@ -602,6 +700,29 @@ export default function ProfileScreen() {
             </View>
           )}
         </View>
+
+        {/* Separate Feedback Section Entry */}
+        <Card
+          onPress={() => {
+            hapticSelection();
+            router.push('/feedback');
+          }}
+          style={styles.feedbackCard}
+        >
+          <View style={styles.feedbackRow}>
+            <View style={styles.feedbackIconWrap}>
+              <MessageSquare size={18} color={colors.accent} />
+            </View>
+            <View style={styles.feedbackTextWrap}>
+              <Text style={styles.feedbackTitle}>Feedback</Text>
+              <Text style={styles.feedbackSub}>
+                Rate workouts, equipment & coaching ({feedbackEntries.length}{' '}
+                submitted)
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </View>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
@@ -847,6 +968,19 @@ const styles = StyleSheet.create({
   calendarCard: {
     gap: spacing.sm,
   },
+  barGraphCard: {
+    gap: spacing.xs,
+  },
+  barGraphInner: {
+    width: '100%',
+    gap: spacing.xs,
+    overflow: 'hidden',
+  },
+  barAxisLabel: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -984,6 +1118,38 @@ const styles = StyleSheet.create({
   emptyLogText: {
     fontFamily: fontFamilies.medium,
     fontSize: 13,
+    color: colors.textMuted,
+  },
+  feedbackCard: {
+    marginTop: 4,
+  },
+  feedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  feedbackIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  feedbackTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  feedbackTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  feedbackSub: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 12,
     color: colors.textMuted,
   },
 });

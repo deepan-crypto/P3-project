@@ -162,4 +162,18 @@ export interface DietPlan {
   meals: DietPlanMeal[];
 }
 
+export type AppFeedbackCategory = 'Workout' | 'Equipment' | 'Coach' | 'Facility';
+
+export interface AppFeedbackEntry {
+  id: string;
+  category: AppFeedbackCategory;
+  rating: number;
+  title: string;
+  message: string;
+  createdAt: string;
+  status: 'Sent' | 'Reviewed' | 'Resolved';
+  coachReply?: string;
+}
+
+
 
