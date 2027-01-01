@@ -9,6 +9,7 @@ import {
   Download,
   Dumbbell,
   HeartPulse,
+  MessageSquare,
   Moon,
   Plus,
   Search,
@@ -17,20 +18,31 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { AttendanceView } from './components/AttendanceView';
+import { FeedbackView } from './components/FeedbackView';
 import { MemberDetailPanel } from './components/MemberDetailPanel';
 import {
   DIET_PLANS,
+  INITIAL_FEEDBACK,
   INITIAL_MEMBERS,
   ROUTINE_TEMPLATES,
 } from './data/mockAdminData';
 import {
+  FeedbackItem,
+  FeedbackStatus,
   GoalCategory,
   MemberGoal,
   MemberInjury,
   MemberRecord,
 } from './types/admin';
 
-type NavSection = 'members' | 'injuries' | 'programs' | 'fees' | 'attendance';
+type NavSection =
+  | 'members'
+  | 'injuries'
+  | 'programs'
+  | 'fees'
+  | 'attendance'
+  | 'feedback';
 type FilterMode = 'All' | 'Injured' | 'Unpaid' | 'Review';
 type SortMode = 'Risk' | 'Attendance' | 'Name';
 
@@ -47,6 +59,8 @@ export function App() {
 
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [members, setMembers] = useState<MemberRecord[]>(INITIAL_MEMBERS);
+  const [feedbackList, setFeedbackList] =
+    useState<FeedbackItem[]>(INITIAL_FEEDBACK);
   const [nav, setNav] = useState<NavSection>('members');
   const [selectedId, setSelectedId] = useState<string | null>('mem-5');
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,14 +117,18 @@ export function App() {
               totalMembers
           )
         : 0;
+    const newFeedbackCount = feedbackList.filter(
+      (f) => f.status === 'New'
+    ).length;
     return {
       totalMembers,
       injuredCount,
       unpaidCount,
       reviewCount,
       avgAttendance,
+      newFeedbackCount,
     };
-  }, [members]);
+  }, [members, feedbackList]);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -283,6 +301,41 @@ export function App() {
     notify(`Fee reminder sent to ${target?.name ?? 'member'}`);
   };
 
+  const handleUpdateFeedbackStatus = (id: string, status: FeedbackStatus) => {
+    setFeedbackList((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, status } : f))
+    );
+    notify(`Feedback marked ${status}`);
+  };
+
+  const handleReplyFeedback = (id: string, reply: string) => {
+    setFeedbackList((prev) =>
+      prev.map((f) =>
+        f.id === id
+          ? {
+              ...f,
+              reply,
+              status: f.status === 'New' ? 'Reviewed' : f.status,
+            }
+          : f
+      )
+    );
+    notify('Coach reply saved');
+  };
+
+  const handleAddFeedback = (
+    item: Omit<FeedbackItem, 'id' | 'createdAt' | 'status'>
+  ) => {
+    const created: FeedbackItem = {
+      ...item,
+      id: `fb-${Date.now()}`,
+      createdAt: 'Just now',
+      status: 'New',
+    };
+    setFeedbackList((prev) => [created, ...prev]);
+    notify('Feedback logged');
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'Name',
@@ -390,7 +443,13 @@ export function App() {
     },
     attendance: {
       title: 'Attendance',
-      subtitle: 'Session check-ins and weekly consistency across the roster.',
+      subtitle:
+        'Overall gym attendance bar graph and per-member session consistency.',
+    },
+    feedback: {
+      title: 'Feedback',
+      subtitle:
+        'Member feedback across workouts, equipment, coaching, and facility quality.',
     },
   };
 
@@ -481,6 +540,21 @@ export function App() {
                 Attendance
               </span>
             </button>
+            <button
+              type="button"
+              className={`nav-item ${nav === 'feedback' ? 'active' : ''}`}
+              onClick={() => setNav('feedback')}
+            >
+              <span className="nav-item-left">
+                <MessageSquare size={15} />
+                Feedback
+              </span>
+              {kpis.newFeedbackCount > 0 ? (
+                <span className="nav-pill warn tabular">
+                  {kpis.newFeedbackCount}
+                </span>
+              ) : null}
+            </button>
           </nav>
         </div>
 
@@ -550,18 +624,25 @@ export function App() {
         </header>
 
         <nav className="mobile-nav">
-          {(['members', 'injuries', 'programs', 'fees', 'attendance'] as NavSection[]).map(
-            (s) => (
-              <button
-                key={s}
-                type="button"
-                className={`filter-chip ${nav === s ? 'active' : ''}`}
-                onClick={() => setNav(s)}
-              >
-                {pageMeta[s].title}
-              </button>
-            )
-          )}
+          {(
+            [
+              'members',
+              'injuries',
+              'programs',
+              'fees',
+              'attendance',
+              'feedback',
+            ] as NavSection[]
+          ).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={`filter-chip ${nav === s ? 'active' : ''}`}
+              onClick={() => setNav(s)}
+            >
+              {pageMeta[s].title}
+            </button>
+          ))}
         </nav>
 
         {/* 4 Clean KPI Cards */}
@@ -598,7 +679,22 @@ export function App() {
           </div>
         </section>
 
-        {nav === 'programs' ? (
+        {nav === 'attendance' ? (
+          <AttendanceView
+            members={members}
+            selectedId={selectedMember?.id ?? null}
+            onSelectMember={(id) => setSelectedId(id)}
+            onLogCheckIn={handleLogCheckIn}
+          />
+        ) : nav === 'feedback' ? (
+          <FeedbackView
+            feedbackList={feedbackList}
+            members={members}
+            onUpdateStatus={handleUpdateFeedbackStatus}
+            onReply={handleReplyFeedback}
+            onAddFeedback={handleAddFeedback}
+          />
+        ) : nav === 'programs' ? (
           <section className="programs-grid">
             {ROUTINE_TEMPLATES.map((rt) => {
               const count = members.filter(

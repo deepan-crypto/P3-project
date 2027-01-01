@@ -1,4 +1,9 @@
-import { MemberRecord, RoutineTemplate } from '../types/admin';
+import {
+  AttendanceBarPoint,
+  FeedbackItem,
+  MemberRecord,
+  RoutineTemplate,
+} from '../types/admin';
 
 export const ROUTINE_TEMPLATES: RoutineTemplate[] = [
   {
@@ -352,3 +357,115 @@ export const INITIAL_MEMBERS: MemberRecord[] = [
     assignedDietName: 'Fat Loss / Cut · 1,950 kcal',
   },
 ];
+
+export const ATTENDANCE_SERIES_14D: AttendanceBarPoint[] = [
+  { label: 'Dec 19', subLabel: 'Sat', checkIns: 38, ratePct: 72 },
+  { label: 'Dec 20', subLabel: 'Sun', checkIns: 26, ratePct: 54 },
+  { label: 'Dec 21', subLabel: 'Mon', checkIns: 54, ratePct: 88 },
+  { label: 'Dec 22', subLabel: 'Tue', checkIns: 49, ratePct: 81 },
+  { label: 'Dec 23', subLabel: 'Wed', checkIns: 52, ratePct: 85 },
+  { label: 'Dec 24', subLabel: 'Thu', checkIns: 44, ratePct: 76 },
+  { label: 'Dec 25', subLabel: 'Fri', checkIns: 31, ratePct: 60 },
+  { label: 'Dec 26', subLabel: 'Sat', checkIns: 41, ratePct: 74 },
+  { label: 'Dec 27', subLabel: 'Sun', checkIns: 29, ratePct: 58 },
+  { label: 'Dec 28', subLabel: 'Mon', checkIns: 58, ratePct: 91 },
+  { label: 'Dec 29', subLabel: 'Tue', checkIns: 53, ratePct: 86 },
+  { label: 'Dec 30', subLabel: 'Wed', checkIns: 61, ratePct: 94, isPeak: true },
+  { label: 'Dec 31', subLabel: 'Thu', checkIns: 47, ratePct: 79 },
+  { label: 'Jan 01', subLabel: 'Today', checkIns: 56, ratePct: 89 },
+];
+
+export const ATTENDANCE_SERIES_MONTHLY: AttendanceBarPoint[] = [
+  { label: 'Aug', subLabel: '2026', checkIns: 612, ratePct: 74 },
+  { label: 'Sep', subLabel: '2026', checkIns: 648, ratePct: 78 },
+  { label: 'Oct', subLabel: '2026', checkIns: 695, ratePct: 81 },
+  { label: 'Nov', subLabel: '2026', checkIns: 724, ratePct: 83 },
+  { label: 'Dec', subLabel: '2026', checkIns: 768, ratePct: 86, isPeak: true },
+  { label: 'Jan', subLabel: 'MTD', checkIns: 112, ratePct: 89 },
+];
+
+export const INITIAL_FEEDBACK: FeedbackItem[] = [
+  {
+    id: 'fb-1',
+    memberId: 'mem-1',
+    memberName: 'Arjun Karthik',
+    memberInitials: 'AK',
+    category: 'Workout',
+    rating: 5,
+    title: 'Shoulder-safe upper swap feels much better',
+    message:
+      'Switching from barbell OHP to neutral-grip floor press completely removed my left shoulder pinching.',
+    createdAt: '2 hours ago',
+    status: 'New',
+  },
+  {
+    id: 'fb-2',
+    memberId: 'mem-3',
+    memberName: 'Vikram Menon',
+    memberInitials: 'VM',
+    category: 'Equipment',
+    rating: 3,
+    title: 'Cable tower #2 pulley feels sticky',
+    message:
+      'The left cable stack has friction around 35 kg during face pulls and tricep pushdowns.',
+    createdAt: '5 hours ago',
+    status: 'New',
+  },
+  {
+    id: 'fb-3',
+    memberId: 'mem-5',
+    memberName: 'Rahul Verma',
+    memberInitials: 'RV',
+    category: 'Coach',
+    rating: 5,
+    title: 'Bench form cues helped hit 85 kg PR',
+    message:
+      'Tucking elbows at 45 degrees and leg drive cues worked immediately on today’s top set.',
+    createdAt: 'Yesterday',
+    status: 'Reviewed',
+    reply: 'Great work Rahul — let’s protect the wrist with neutral grips this week.',
+  },
+  {
+    id: 'fb-4',
+    memberId: 'mem-4',
+    memberName: 'Sneha Nair',
+    memberInitials: 'SN',
+    category: 'Workout',
+    rating: 4,
+    title: 'Wall sits before leg day really warm up the knee',
+    message:
+      'Patellar pain dropped from 5/10 to 1/10 during hip thrusts after adding 3×40s isometric holds.',
+    createdAt: '2 days ago',
+    status: 'Reviewed',
+    reply: 'Awesome progress! Keep tempo slow on leg curls too.',
+  },
+  {
+    id: 'fb-5',
+    memberId: 'mem-2',
+    memberName: 'Priya Dharshini',
+    memberInitials: 'PD',
+    category: 'Facility',
+    rating: 5,
+    title: 'Morning AC and locker room cleanliness',
+    message:
+      '6 AM batch ventilation and clean mats have been consistent all month.',
+    createdAt: '4 days ago',
+    status: 'Resolved',
+    reply: 'Thanks Priya — glad the early batch setup is working well!',
+  },
+  {
+    id: 'fb-6',
+    memberId: 'mem-6',
+    memberName: 'Deepan Gokul',
+    memberInitials: 'DG',
+    category: 'Equipment',
+    rating: 4,
+    title: 'Need an extra pair of 1.25 kg micro plates',
+    message:
+      'Helpful for small progressive overload jumps on bench press and overhead press.',
+    createdAt: '6 days ago',
+    status: 'Resolved',
+    reply: 'Two pairs of 1.25 kg fractional plates added to Rack 1 & 2.',
+  },
+];
+

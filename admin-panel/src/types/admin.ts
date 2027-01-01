@@ -71,3 +71,30 @@ export interface MemberRecord {
   assignedDietName: string;
   remindedAt?: string;
 }
+
+export type FeedbackCategory = 'Workout' | 'Equipment' | 'Coach' | 'Facility';
+
+export type FeedbackStatus = 'New' | 'Reviewed' | 'Resolved';
+
+export interface FeedbackItem {
+  id: string;
+  memberId?: string;
+  memberName: string;
+  memberInitials: string;
+  category: FeedbackCategory;
+  rating: number;
+  title: string;
+  message: string;
+  createdAt: string;
+  status: FeedbackStatus;
+  reply?: string;
+}
+
+export interface AttendanceBarPoint {
+  label: string;
+  subLabel: string;
+  checkIns: number;
+  ratePct: number;
+  isPeak?: boolean;
+}
+

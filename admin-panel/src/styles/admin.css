@@ -992,6 +992,174 @@ textarea {
   padding-bottom: 4px;
 }
 
+/* Overall Attendance Bar Graph */
+.bar-chart-frame {
+  position: relative;
+  padding-left: 34px;
+  padding-top: 10px;
+}
+
+.bar-chart-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26px;
+  bottom: 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.bar-grid-line {
+  border-bottom: 1px dashed var(--border);
+  position: relative;
+}
+
+.bar-axis-num {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.bar-columns {
+  display: grid;
+  gap: 8px;
+  align-items: end;
+  position: relative;
+  z-index: 1;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.bar-tooltip {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  height: 16px;
+}
+
+.bar-col:hover .bar-tooltip {
+  color: var(--ink);
+}
+
+.bar-track {
+  width: 100%;
+  max-width: 34px;
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bar-fill {
+  width: 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--border-strong);
+  transition: height 0.2s ease, background 0.15s ease;
+}
+
+.bar-col:hover .bar-fill,
+.bar-fill.peak {
+  background: var(--lime-bar);
+}
+
+.bar-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.bar-sublabel {
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+
+.inline-week-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Feedback Section */
+.feedback-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.feedback-item {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feedback-item:last-child {
+  border-bottom: none;
+}
+
+.feedback-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.feedback-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.feedback-reply {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reply-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .toast {
   position: fixed;
   bottom: 20px;
