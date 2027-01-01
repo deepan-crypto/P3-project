@@ -130,7 +130,7 @@ export function SetRow({
       backgroundColor: interpolateColor(
         completedProgress.value,
         [0, 1],
-        [colors.surface, colors.accentRowSweep]
+        [colors.surface, colors.accentRowSolid]
       ),
     };
   });
@@ -286,12 +286,14 @@ export function SetRow({
 const styles = StyleSheet.create({
   wrapper: {
     borderRadius: radius.md,
+    backgroundColor: colors.surface,
     overflow: 'hidden',
   },
   row: {
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.surface,
     paddingHorizontal: spacing.xxs,
     borderRadius: radius.md,
     gap: 6,

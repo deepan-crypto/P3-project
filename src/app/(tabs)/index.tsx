@@ -17,6 +17,7 @@ import {
   Dumbbell,
   Play,
   Plus,
+  Utensils,
   Zap,
 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -55,6 +56,9 @@ export default function HomeScreen() {
   const sessions = useWorkoutStore((s) => s.sessions);
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const membership = useWorkoutStore((s) => s.membership);
+  const dietPlans = useWorkoutStore((s) => s.dietPlans);
+  const activeDietPlanId = useWorkoutStore((s) => s.activeDietPlanId);
+  const foodLog = useWorkoutStore((s) => s.foodLog);
   const unit = useWorkoutStore((s) => s.unit);
   const toggleUnit = useWorkoutStore((s) => s.toggleUnit);
   const startWorkoutFromRoutine = useWorkoutStore(
@@ -67,13 +71,7 @@ export default function HomeScreen() {
   );
 
   const todayRoutine = useMemo(() => {
-    const volumeWeekDisplay = Math.round(
-    unit === 'kg'
-      ? weekStats.volumeThisWeekKg
-      : weekStats.volumeThisWeekKg * 2.20462262185
-  );
-
-  return (
+    return (
       routines.find((r) => r.name.toLowerCase().includes('push')) ?? routines[0]
     );
   }, [routines]);
@@ -120,6 +118,23 @@ export default function HomeScreen() {
   }, [sessions]);
 
   const recentSessions = useMemo(() => sessions.slice(0, 3), [sessions]);
+
+  const dietSummary = useMemo(() => {
+    const plan =
+      dietPlans.find((p) => p.id === activeDietPlanId) ?? dietPlans[0];
+    let calories = 0;
+    let protein = 0;
+    for (const item of foodLog) {
+      calories += item.calories;
+      protein += item.proteinG;
+    }
+    return {
+      planName: plan?.name ?? 'Diet Plan',
+      target: plan?.dailyCalorieTarget ?? 2400,
+      calories,
+      protein,
+    };
+  }, [dietPlans, activeDietPlanId, foodLog]);
 
   const handleStartTodayRoutine = () => {
     if (!todayRoutine) return;
@@ -328,6 +343,36 @@ export default function HomeScreen() {
 
         <Animated.View
           entering={
+            reducedMotion ? undefined : FadeInDown.duration(240).delay(165)
+          }
+        >
+          <Card
+            onPress={() => router.push('/diet')}
+            style={styles.dietBannerCard}
+          >
+            <View style={styles.dietTopRow}>
+              <View style={styles.dietTitleRow}>
+                <Utensils size={16} color={colors.accent} />
+                <Text style={styles.sectionLabel}>DIET & CALORIES</Text>
+              </View>
+              <ChevronRight size={16} color={colors.textMuted} />
+            </View>
+            <View style={styles.dietStatsRow}>
+              <Text style={styles.dietCalText}>
+                {dietSummary.calories.toLocaleString('en-US')}{' '}
+                <Text style={styles.dietCalTarget}>
+                  / {dietSummary.target.toLocaleString('en-US')} kcal
+                </Text>
+              </Text>
+              <Text style={styles.dietMeta}>
+                {dietSummary.planName} · {dietSummary.protein}g protein
+              </Text>
+            </View>
+          </Card>
+        </Animated.View>
+
+        <Animated.View
+          entering={
             reducedMotion ? undefined : FadeInDown.duration(240).delay(190)
           }
           style={styles.recentSection}
@@ -348,13 +393,7 @@ export default function HomeScreen() {
             <View style={styles.recentList}>
               {recentSessions.map((session) => {
                 const setsCount = countCompletedSets(session.exercises);
-                const volumeWeekDisplay = Math.round(
-    unit === 'kg'
-      ? weekStats.volumeThisWeekKg
-      : weekStats.volumeThisWeekKg * 2.20462262185
-  );
-
-  return (
+                return (
                   <Card
                     key={session.id}
                     onPress={() => handleOpenSession(session)}
@@ -571,6 +610,39 @@ const styles = StyleSheet.create({
   },
   ctaGroup: {
     gap: spacing.xs,
+  },
+  dietBannerCard: {
+    gap: 6,
+  },
+  dietTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dietTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dietStatsRow: {
+    gap: 2,
+  },
+  dietCalText: {
+    fontFamily: fontFamilies.extraBold,
+    fontSize: 20,
+    color: colors.textPrimary,
+    ...tabularNums,
+  },
+  dietCalTarget: {
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  dietMeta: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 12,
+    color: colors.textMuted,
+    ...tabularNums,
   },
   recentSection: {
     gap: spacing.xs,

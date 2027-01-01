@@ -112,3 +112,54 @@ export interface AttendanceRecord {
   note: string;
 }
 
+export type MealSlot = 'Breakfast' | 'Lunch' | 'Snack' | 'Dinner';
+
+export type FoodCategory = 'Protein' | 'Carbs' | 'Fats' | 'Meal';
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  servingLabel: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  category: FoodCategory;
+}
+
+export interface LoggedFoodEntry {
+  id: string;
+  foodId?: string;
+  name: string;
+  meal: MealSlot;
+  servings: number;
+  caloriesPerServing: number;
+  proteinPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  loggedAt: string;
+}
+
+export interface DietPlanMeal {
+  meal: MealSlot;
+  title: string;
+  targetCalories: number;
+  suggestedFoods: string[];
+}
+
+export interface DietPlan {
+  id: string;
+  name: string;
+  goalLabel: string;
+  dailyCalorieTarget: number;
+  proteinTargetG: number;
+  carbsTargetG: number;
+  fatTargetG: number;
+  meals: DietPlanMeal[];
+}
+
+

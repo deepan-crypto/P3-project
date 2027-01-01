@@ -2,7 +2,10 @@ import { create } from 'zustand';
 
 import {
   INITIAL_ATTENDANCE,
+  INITIAL_DIET_PLANS,
   INITIAL_EXERCISES,
+  INITIAL_FOOD_CATALOG,
+  INITIAL_FOOD_LOG,
   INITIAL_MEMBERSHIP,
   INITIAL_ROUTINES,
   INITIAL_SESSIONS,
@@ -10,7 +13,11 @@ import {
 import {
   ActiveWorkoutState,
   AttendanceRecord,
+  DietPlan,
   Exercise,
+  FoodItem,
+  LoggedFoodEntry,
+  MealSlot,
   MembershipFeeInfo,
   PRRecord,
   RestDurationOption,
@@ -83,6 +90,10 @@ interface WorkoutStoreState {
   lastSummary: WorkoutSummary | null;
   membership: MembershipFeeInfo;
   attendance: AttendanceRecord[];
+  dietPlans: DietPlan[];
+  activeDietPlanId: string;
+  foodCatalog: FoodItem[];
+  foodLog: LoggedFoodEntry[];
 
   // Workout lifecycle
   startWorkoutFromRoutine: (routineId: string) => void;
@@ -127,6 +138,21 @@ interface WorkoutStoreState {
   toggleFeeReminder: () => void;
   toggleAttendanceDay: (dateKey: string) => void;
   checkInToday: () => void;
+
+  // Diet & Food Calorie Calculator
+  setActiveDietPlan: (planId: string) => void;
+  addFoodToLog: (input: {
+    foodId?: string;
+    name: string;
+    meal: MealSlot;
+    servings: number;
+    caloriesPerServing: number;
+    proteinPerServing: number;
+    carbsPerServing: number;
+    fatPerServing: number;
+  }) => void;
+  updateFoodServings: (entryId: string, delta: number) => void;
+  removeFoodEntry: (entryId: string) => void;
 }
 
 const INITIAL_REST_TIMER: RestTimerState = {
@@ -148,6 +174,10 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   lastSummary: null,
   membership: INITIAL_MEMBERSHIP,
   attendance: INITIAL_ATTENDANCE,
+  dietPlans: INITIAL_DIET_PLANS,
+  activeDietPlanId: INITIAL_DIET_PLANS[0].id,
+  foodCatalog: INITIAL_FOOD_CATALOG,
+  foodLog: INITIAL_FOOD_LOG,
 
   startWorkoutFromRoutine: (routineId) => {
     const { routines, sessions } = get();
@@ -691,4 +721,54 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
         ].sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
       };
     }),
+
+  setActiveDietPlan: (planId) => set({ activeDietPlanId: planId }),
+
+  addFoodToLog: (input) =>
+    set((state) => {
+      const servings = Math.max(0.5, Math.round(input.servings * 2) / 2);
+      const entry: LoggedFoodEntry = {
+        id: nextId('log'),
+        foodId: input.foodId,
+        name: input.name.trim(),
+        meal: input.meal,
+        servings,
+        caloriesPerServing: input.caloriesPerServing,
+        proteinPerServing: input.proteinPerServing,
+        carbsPerServing: input.carbsPerServing,
+        fatPerServing: input.fatPerServing,
+        calories: Math.round(input.caloriesPerServing * servings),
+        proteinG: Math.round(input.proteinPerServing * servings),
+        carbsG: Math.round(input.carbsPerServing * servings),
+        fatG: Math.round(input.fatPerServing * servings),
+        loggedAt: new Date().toISOString(),
+      };
+      return {
+        foodLog: [entry, ...state.foodLog],
+      };
+    }),
+
+  updateFoodServings: (entryId, delta) =>
+    set((state) => ({
+      foodLog: state.foodLog
+        .map((entry) => {
+          if (entry.id !== entryId) return entry;
+          const nextServings = Math.round((entry.servings + delta) * 2) / 2;
+          if (nextServings <= 0) return null;
+          return {
+            ...entry,
+            servings: nextServings,
+            calories: Math.round(entry.caloriesPerServing * nextServings),
+            proteinG: Math.round(entry.proteinPerServing * nextServings),
+            carbsG: Math.round(entry.carbsPerServing * nextServings),
+            fatG: Math.round(entry.fatPerServing * nextServings),
+          };
+        })
+        .filter((e): e is LoggedFoodEntry => e !== null),
+    })),
+
+  removeFoodEntry: (entryId) =>
+    set((state) => ({
+      foodLog: state.foodLog.filter((entry) => entry.id !== entryId),
+    })),
 }));
