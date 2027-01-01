@@ -1,7 +1,13 @@
 import React from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  ZoomIn,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { CheckCircle2, Flame, Trophy } from 'lucide-react-native';
 
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import {
@@ -14,7 +20,6 @@ import {
 import { WeightUnit, WorkoutSummary } from '@/types/workout';
 import {
   formatDurationMinutes,
-  formatVolumeNumber,
   formatWeight,
 } from '@/utils/units';
 
@@ -29,9 +34,13 @@ export function WorkoutSummaryModal({
   unit,
   onClose,
 }: WorkoutSummaryModalProps) {
+  const reducedMotion = useReducedMotion();
   if (!summary) return null;
 
   const { session, completedSets, prs } = summary;
+  const volumeDisplay = Math.round(
+    unit === 'kg' ? session.totalVolumeKg : session.totalVolumeKg * 2.20462262185
+  );
 
   return (
     <Modal
@@ -41,14 +50,28 @@ export function WorkoutSummaryModal({
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.heroIcon}>
+        <Animated.View
+          entering={
+            reducedMotion
+              ? undefined
+              : FadeInDown.duration(260).springify().damping(18)
+          }
+          style={styles.sheet}
+        >
+          <Animated.View
+            entering={
+              reducedMotion
+                ? undefined
+                : ZoomIn.delay(80).springify().damping(12)
+            }
+            style={styles.heroIcon}
+          >
             {prs.length > 0 ? (
-              <Trophy size={30} color={colors.accent} />
+              <Trophy size={30} color={colors.gold} />
             ) : (
               <CheckCircle2 size={30} color={colors.accent} />
             )}
-          </View>
+          </Animated.View>
 
           <Text style={styles.kicker}>WORKOUT COMPLETE</Text>
           <Text style={styles.title}>{session.routineName}</Text>
@@ -61,13 +84,20 @@ export function WorkoutSummaryModal({
               <Text style={styles.statLabel}>DURATION</Text>
             </Card>
             <Card elevated style={styles.statBox}>
-              <Text style={styles.statValue}>
-                {formatVolumeNumber(session.totalVolumeKg, unit)}
-              </Text>
+              <AnimatedNumber
+                value={volumeDisplay}
+                duration={480}
+                formatter={(v) => Math.round(v).toLocaleString('en-US')}
+                style={styles.statValue}
+              />
               <Text style={styles.statLabel}>VOLUME ({unit.toUpperCase()})</Text>
             </Card>
             <Card elevated style={styles.statBox}>
-              <Text style={styles.statValue}>{completedSets}</Text>
+              <AnimatedNumber
+                value={completedSets}
+                duration={380}
+                style={styles.statValue}
+              />
               <Text style={styles.statLabel}>SETS</Text>
             </Card>
           </View>
@@ -75,7 +105,7 @@ export function WorkoutSummaryModal({
           {prs.length > 0 ? (
             <View style={styles.prSection}>
               <View style={styles.prHeader}>
-                <Flame size={15} color={colors.alert} fill={colors.alert} />
+                <Flame size={15} color={colors.gold} fill={colors.gold} />
                 <Text style={styles.prHeaderText}>
                   {prs.length === 1
                     ? '1 NEW PERSONAL RECORD'
@@ -112,7 +142,7 @@ export function WorkoutSummaryModal({
           )}
 
           <Button title="Done" onPress={onClose} fullWidth />
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -185,9 +215,9 @@ const styles = StyleSheet.create({
   },
   prSection: {
     width: '100%',
-    backgroundColor: colors.alertMuted,
+    backgroundColor: colors.goldMuted,
     borderWidth: 1,
-    borderColor: colors.alertBorder,
+    borderColor: colors.goldBorder,
     borderRadius: radius.lg,
     padding: spacing.sm,
     gap: spacing.xs,
@@ -201,7 +231,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.extraBold,
     fontSize: 12,
     letterSpacing: 0.7,
-    color: colors.alert,
+    color: colors.gold,
   },
   prList: {
     maxHeight: 150,
@@ -234,7 +264,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.alertBorder,
+    borderColor: colors.goldBorder,
   },
   prPillText: {
     fontFamily: fontFamilies.bold,

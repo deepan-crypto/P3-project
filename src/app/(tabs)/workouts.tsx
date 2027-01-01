@@ -6,6 +6,11 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, {
+  FadeInDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import {
   Clock,
@@ -37,6 +42,7 @@ import { hapticSelection } from '@/utils/haptics';
 
 export default function WorkoutsScreen() {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
 
   const routines = useWorkoutStore((s) => s.routines);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -127,7 +133,7 @@ export default function WorkoutsScreen() {
           </Card>
         ) : (
           <View style={styles.list}>
-            {routines.map((routine) => {
+            {routines.map((routine, idx) => {
               const totalSets = routine.exercises.reduce(
                 (acc, ex) => acc + ex.sets.length,
                 0
@@ -147,7 +153,21 @@ export default function WorkoutsScreen() {
                 .join(' · ');
 
               return (
-                <Card key={routine.id} noPadding style={styles.routineCardOuter}>
+                <Animated.View
+                  key={routine.id}
+                  entering={
+                    reducedMotion
+                      ? undefined
+                      : FadeInDown.duration(220)
+                          .delay(Math.min(idx * 50, 200))
+                  }
+                  layout={
+                    reducedMotion
+                      ? undefined
+                      : LinearTransition.springify().damping(20)
+                  }
+                >
+                  <Card noPadding style={styles.routineCardOuter}>
                   <View style={styles.cardTop}>
                     <PressableScale
                       accessibilityRole="button"
@@ -199,7 +219,8 @@ export default function WorkoutsScreen() {
                       ))}
                     </View>
                   </Pressable>
-                </Card>
+                  </Card>
+                </Animated.View>
               );
             })}
           </View>

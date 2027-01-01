@@ -1,8 +1,11 @@
 import {
+  AttendanceRecord,
   Exercise,
+  MembershipFeeInfo,
   WorkoutRoutine,
   WorkoutSession,
 } from '@/types/workout';
+import { toLocalDateKey } from '@/utils/units';
 
 function isoDaysAgo(daysAgo: number, hour = 18, minute = 15): string {
   const date = new Date();
@@ -640,3 +643,68 @@ export const INITIAL_SESSIONS: WorkoutSession[] = [
     ],
   },
 ];
+
+function makeDueDateIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  d.setHours(9, 0, 0, 0);
+  return d.toISOString();
+}
+
+export const INITIAL_MEMBERSHIP: MembershipFeeInfo = {
+  memberName: 'Athlete',
+  planName: 'Pro Monthly Pass',
+  currencySymbol: '$',
+  monthlyAmount: 49,
+  dueDate: makeDueDateIso(),
+  isPaid: false,
+  lastPaidAt: isoDaysAgo(31, 10, 30),
+  reminderEnabled: true,
+  paymentHistory: [
+    {
+      id: 'pay-3',
+      monthLabel: 'Previous Cycle',
+      amount: 49,
+      paidAt: isoDaysAgo(31, 10, 30),
+      method: 'UPI / Card',
+    },
+    {
+      id: 'pay-2',
+      monthLabel: '2 Months Ago',
+      amount: 49,
+      paidAt: isoDaysAgo(61, 11, 15),
+      method: 'UPI / Card',
+    },
+    {
+      id: 'pay-1',
+      monthLabel: '3 Months Ago',
+      amount: 49,
+      paidAt: isoDaysAgo(92, 9, 45),
+      method: 'Cash',
+    },
+  ],
+};
+
+function buildInitialAttendance(): AttendanceRecord[] {
+  const map = new Map<string, AttendanceRecord>();
+
+  for (const s of INITIAL_SESSIONS) {
+    const key = toLocalDateKey(s.startedAt);
+    map.set(key, { dateKey: key, note: s.routineName });
+  }
+
+  const extraDays = [2, 4, 5, 8, 11, 13, 16, 18, 20, 22, 25, 27, 30, 34];
+  for (const daysAgo of extraDays) {
+    const key = toLocalDateKey(isoDaysAgo(daysAgo, 18, 0));
+    if (!map.has(key)) {
+      map.set(key, { dateKey: key, note: 'Gym Check-in' });
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) =>
+    b.dateKey.localeCompare(a.dateKey)
+  );
+}
+
+export const INITIAL_ATTENDANCE: AttendanceRecord[] = buildInitialAttendance();
+

@@ -86,3 +86,29 @@ export interface WorkoutSummary {
   completedSets: number;
   prs: PRRecord[];
 }
+
+export interface FeePaymentRecord {
+  id: string;
+  monthLabel: string;
+  amount: number;
+  paidAt: string;
+  method: string;
+}
+
+export interface MembershipFeeInfo {
+  memberName: string;
+  planName: string;
+  currencySymbol: string;
+  monthlyAmount: number;
+  dueDate: string;
+  isPaid: boolean;
+  lastPaidAt: string | null;
+  reminderEnabled: boolean;
+  paymentHistory: FeePaymentRecord[];
+}
+
+export interface AttendanceRecord {
+  dateKey: string;
+  note: string;
+}
+

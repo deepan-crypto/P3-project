@@ -1,5 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { Clock, Plus, Trash2 } from 'lucide-react-native';
 
 import { Card } from '@/components/ui/Card';
@@ -49,10 +54,21 @@ export function ExerciseCard({
   onCycleRest,
   onRemoveExercise,
 }: ExerciseCardProps) {
+  const reducedMotion = useReducedMotion();
   let workingSetNum = 0;
 
   return (
-    <Card style={styles.card}>
+    <Animated.View
+      entering={
+        reducedMotion
+          ? undefined
+          : FadeInDown.duration(240).springify().damping(20)
+      }
+      layout={
+        reducedMotion ? undefined : LinearTransition.springify().damping(20)
+      }
+    >
+      <Card style={styles.card}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{exercise?.name ?? 'Exercise'}</Text>
@@ -135,7 +151,8 @@ export function ExerciseCard({
         <Plus size={16} color={colors.textSecondary} />
         <Text style={styles.addSetText}>Add Set</Text>
       </PressableScale>
-    </Card>
+      </Card>
+    </Animated.View>
   );
 }
 

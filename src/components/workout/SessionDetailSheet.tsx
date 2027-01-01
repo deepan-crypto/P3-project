@@ -94,8 +94,8 @@ export function SessionDetailSheet({
                             <View style={styles.prPill}>
                               <Flame
                                 size={10}
-                                color={colors.textPrimary}
-                                fill={colors.textPrimary}
+                                color={colors.onGold}
+                                fill={colors.onGold}
                               />
                               <Text style={styles.prPillText}>PR</Text>
                             </View>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: colors.alert,
+    backgroundColor: colors.gold,
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: radius.sm,
@@ -193,6 +193,6 @@ const styles = StyleSheet.create({
   prPillText: {
     fontFamily: fontFamilies.extraBold,
     fontSize: 10,
-    color: colors.textPrimary,
+    color: colors.onGold,
   },
 });

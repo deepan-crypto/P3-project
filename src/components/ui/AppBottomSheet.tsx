@@ -17,6 +17,10 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
+import Animated, {
+  SlideInDown,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, layout, radius, spacing } from '@/theme/tokens';
@@ -41,6 +45,7 @@ export function AppBottomSheet({
   contentContainerStyle,
 }: AppBottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const sheetRef = useRef<BottomSheetModal>(null);
   const isPresentedRef = useRef(false);
 
@@ -109,7 +114,12 @@ export function AppBottomSheet({
       >
         <View style={styles.webRoot}>
           <Pressable style={styles.webBackdrop} onPress={onClose} />
-          <View style={styles.webSheet}>
+          <Animated.View
+            entering={
+              reducedMotion ? undefined : SlideInDown.duration(220)
+            }
+            style={styles.webSheet}
+          >
             <View style={styles.webHandleWrap}>
               <View style={styles.handle} />
             </View>
@@ -136,7 +146,7 @@ export function AppBottomSheet({
                 {footer}
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     );

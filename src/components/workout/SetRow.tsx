@@ -76,7 +76,7 @@ function PRBadge() {
 
   return (
     <Animated.View style={[styles.prBadge, style]}>
-      <Flame size={11} color={colors.textPrimary} fill={colors.textPrimary} />
+      <Flame size={11} color={colors.onGold} fill={colors.onGold} />
       <Text style={styles.prText}>PR</Text>
     </Animated.View>
   );
@@ -311,9 +311,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   warmupBadge: {
-    backgroundColor: colors.alertMuted,
+    backgroundColor: colors.goldMuted,
     borderWidth: 1,
-    borderColor: colors.alertBorder,
+    borderColor: colors.goldBorder,
   },
   setNumber: {
     fontFamily: fontFamilies.bold,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   warmupText: {
-    color: colors.alert,
+    color: colors.gold,
   },
   inputCell: {
     flex: 1,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: colors.alert,
+    backgroundColor: colors.gold,
     paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: radius.sm,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
   prText: {
     fontFamily: fontFamilies.extraBold,
     fontSize: 11,
-    color: colors.textPrimary,
+    color: colors.onGold,
     letterSpacing: 0.4,
   },
   checkCell: {

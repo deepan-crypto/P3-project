@@ -1,13 +1,17 @@
 import { create } from 'zustand';
 
 import {
+  INITIAL_ATTENDANCE,
   INITIAL_EXERCISES,
+  INITIAL_MEMBERSHIP,
   INITIAL_ROUTINES,
   INITIAL_SESSIONS,
 } from '@/data/mockData';
 import {
   ActiveWorkoutState,
+  AttendanceRecord,
   Exercise,
+  MembershipFeeInfo,
   PRRecord,
   RestDurationOption,
   RestTimerState,
@@ -23,6 +27,7 @@ import {
   countCompletedSets,
   estimate1RMKg,
   getLatestExerciseHistory,
+  toLocalDateKey,
 } from '@/utils/units';
 
 let idCounter = 1000;
@@ -76,6 +81,8 @@ interface WorkoutStoreState {
   unit: WeightUnit;
   defaultRestSeconds: RestDurationOption;
   lastSummary: WorkoutSummary | null;
+  membership: MembershipFeeInfo;
+  attendance: AttendanceRecord[];
 
   // Workout lifecycle
   startWorkoutFromRoutine: (routineId: string) => void;
@@ -113,6 +120,13 @@ interface WorkoutStoreState {
   setUnit: (unit: WeightUnit) => void;
   toggleUnit: () => void;
   setDefaultRestSeconds: (seconds: RestDurationOption) => void;
+
+  // Profile: Membership Fees & Attendance
+  markFeePaid: (method?: string) => void;
+  markFeeUnpaid: () => void;
+  toggleFeeReminder: () => void;
+  toggleAttendanceDay: (dateKey: string) => void;
+  checkInToday: () => void;
 }
 
 const INITIAL_REST_TIMER: RestTimerState = {
@@ -132,6 +146,8 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
   unit: 'kg',
   defaultRestSeconds: 90,
   lastSummary: null,
+  membership: INITIAL_MEMBERSHIP,
+  attendance: INITIAL_ATTENDANCE,
 
   startWorkoutFromRoutine: (routineId) => {
     const { routines, sessions } = get();
@@ -271,13 +287,26 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
       prs,
     };
 
-    set((state) => ({
-      sessions:
-        completedSetsCount > 0 ? [session, ...state.sessions] : state.sessions,
-      activeWorkout: null,
-      restTimer: INITIAL_REST_TIMER,
-      lastSummary: summary,
-    }));
+    set((state) => {
+      const todayKey = toLocalDateKey(session.startedAt);
+      const hasToday = state.attendance.some((a) => a.dateKey === todayKey);
+      const nextAttendance =
+        completedSetsCount > 0 && !hasToday
+          ? [
+              { dateKey: todayKey, note: session.routineName },
+              ...state.attendance,
+            ].sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+          : state.attendance;
+
+      return {
+        sessions:
+          completedSetsCount > 0 ? [session, ...state.sessions] : state.sessions,
+        attendance: nextAttendance,
+        activeWorkout: null,
+        restTimer: INITIAL_REST_TIMER,
+        lastSummary: summary,
+      };
+    });
 
     return summary;
   },
@@ -581,4 +610,85 @@ export const useWorkoutStore = create<WorkoutStoreState>((set, get) => ({
     set((state) => ({ unit: state.unit === 'kg' ? 'lb' : 'kg' })),
 
   setDefaultRestSeconds: (defaultRestSeconds) => set({ defaultRestSeconds }),
+
+  markFeePaid: (method = 'UPI / Card') =>
+    set((state) => {
+      const now = new Date();
+      const nextDue = new Date(now);
+      nextDue.setMonth(nextDue.getMonth() + 1);
+      const monthLabel = now.toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+      });
+
+      return {
+        membership: {
+          ...state.membership,
+          isPaid: true,
+          lastPaidAt: now.toISOString(),
+          dueDate: nextDue.toISOString(),
+          paymentHistory: [
+            {
+              id: nextId('pay'),
+              monthLabel,
+              amount: state.membership.monthlyAmount,
+              paidAt: now.toISOString(),
+              method,
+            },
+            ...state.membership.paymentHistory,
+          ],
+        },
+      };
+    }),
+
+  markFeeUnpaid: () =>
+    set((state) => {
+      const due = new Date();
+      due.setDate(due.getDate() - 1);
+      return {
+        membership: {
+          ...state.membership,
+          isPaid: false,
+          dueDate: due.toISOString(),
+        },
+      };
+    }),
+
+  toggleFeeReminder: () =>
+    set((state) => ({
+      membership: {
+        ...state.membership,
+        reminderEnabled: !state.membership.reminderEnabled,
+      },
+    })),
+
+  toggleAttendanceDay: (dateKey) =>
+    set((state) => {
+      const exists = state.attendance.some((a) => a.dateKey === dateKey);
+      if (exists) {
+        return {
+          attendance: state.attendance.filter((a) => a.dateKey !== dateKey),
+        };
+      }
+      return {
+        attendance: [
+          { dateKey, note: 'Gym Check-in' },
+          ...state.attendance,
+        ].sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
+      };
+    }),
+
+  checkInToday: () =>
+    set((state) => {
+      const todayKey = toLocalDateKey(new Date());
+      if (state.attendance.some((a) => a.dateKey === todayKey)) {
+        return state;
+      }
+      return {
+        attendance: [
+          { dateKey: todayKey, note: 'Gym Check-in' },
+          ...state.attendance,
+        ].sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
+      };
+    }),
 }));

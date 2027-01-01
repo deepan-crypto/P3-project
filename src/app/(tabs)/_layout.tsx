@@ -5,6 +5,7 @@ import {
   Dumbbell,
   Home,
   ListChecks,
+  User,
 } from 'lucide-react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,7 +37,7 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: fontFamilies.semiBold,
-          fontSize: 11,
+          fontSize: 10.5,
           marginTop: 2,
         },
       }}
@@ -74,6 +75,15 @@ export default function TabsLayout() {
           title: 'Progress',
           tabBarIcon: ({ color, size }) => (
             <BarChart3 size={size - 2} color={color} strokeWidth={2.2} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => (
+            <User size={size - 2} color={color} strokeWidth={2.2} />
           ),
         }}
       />

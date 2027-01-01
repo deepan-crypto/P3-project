@@ -5,8 +5,14 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, {
+  FadeInDown,
+  ZoomIn,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import {
+  BellRing,
   ChevronRight,
   Dumbbell,
   Play,
@@ -15,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -35,18 +42,19 @@ import {
   formatDurationMinutes,
   formatSessionDate,
   formatVolume,
-  formatVolumeNumber,
   getCurrentWeekDays,
   toLocalDateKey,
 } from '@/utils/units';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
 
   const routines = useWorkoutStore((s) => s.routines);
   const exercises = useWorkoutStore((s) => s.exercises);
   const sessions = useWorkoutStore((s) => s.sessions);
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
+  const membership = useWorkoutStore((s) => s.membership);
   const unit = useWorkoutStore((s) => s.unit);
   const toggleUnit = useWorkoutStore((s) => s.toggleUnit);
   const startWorkoutFromRoutine = useWorkoutStore(
@@ -59,7 +67,13 @@ export default function HomeScreen() {
   );
 
   const todayRoutine = useMemo(() => {
-    return (
+    const volumeWeekDisplay = Math.round(
+    unit === 'kg'
+      ? weekStats.volumeThisWeekKg
+      : weekStats.volumeThisWeekKg * 2.20462262185
+  );
+
+  return (
       routines.find((r) => r.name.toLowerCase().includes('push')) ?? routines[0]
     );
   }, [routines]);
@@ -123,6 +137,12 @@ export default function HomeScreen() {
     setSelectedSession(session);
   };
 
+  const volumeWeekDisplay = Math.round(
+    unit === 'kg'
+      ? weekStats.volumeThisWeekKg
+      : weekStats.volumeThisWeekKg * 2.20462262185
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -158,6 +178,22 @@ export default function HomeScreen() {
           </PressableScale>
         </View>
 
+        {!membership.isPaid && membership.reminderEnabled ? (
+          <Card
+            onPress={() => router.push('/(tabs)/profile')}
+            style={styles.feeReminderBanner}
+          >
+            <View style={styles.feeReminderRow}>
+              <BellRing size={17} color={colors.alert} />
+              <Text style={styles.feeReminderText} numberOfLines={1}>
+                Gym fee unpaid ({membership.currencySymbol}
+                {membership.monthlyAmount}) · Tap to view
+              </Text>
+              <ChevronRight size={16} color={colors.alert} />
+            </View>
+          </Card>
+        ) : null}
+
         {activeWorkout ? (
           <Card accentBorder elevated style={styles.resumeCard}>
             <View style={styles.resumeRow}>
@@ -176,47 +212,82 @@ export default function HomeScreen() {
           </Card>
         ) : null}
 
-        <Card style={styles.streakCard}>
-          <Text style={styles.sectionLabel}>STREAK</Text>
-          <View style={styles.dotsRow}>
-            {weekStats.days.map((day) => (
-              <View key={day.key} style={styles.dotCol}>
-                <Text style={styles.dayLetter}>{day.shortLabel}</Text>
-                <View
-                  style={[
-                    styles.dot,
-                    day.completed && styles.dotCompleted,
-                    day.isToday && !day.completed && styles.dotToday,
-                  ]}
-                />
-              </View>
-            ))}
-          </View>
-          <Text style={styles.streakSubtext}>
-            {weekStats.workoutsThisWeek === 0
-              ? 'Ready for your first session this week'
-              : `${weekStats.workoutsThisWeek} ${weekStats.workoutsThisWeek === 1 ? 'workout' : 'workouts'} completed this week`}
-          </Text>
-        </Card>
+        <Animated.View
+          entering={
+            reducedMotion ? undefined : FadeInDown.duration(240).delay(30)
+          }
+        >
+          <Card style={styles.streakCard}>
+            <Text style={styles.sectionLabel}>STREAK</Text>
+            <View style={styles.dotsRow}>
+              {weekStats.days.map((day, idx) => (
+                <View key={day.key} style={styles.dotCol}>
+                  <Text style={styles.dayLetter}>{day.shortLabel}</Text>
+                  <Animated.View
+                    entering={
+                      reducedMotion || !day.completed
+                        ? undefined
+                        : ZoomIn.delay(80 + idx * 45)
+                            .springify()
+                            .damping(14)
+                    }
+                    style={[
+                      styles.dot,
+                      day.completed && styles.dotCompleted,
+                      day.isToday && !day.completed && styles.dotToday,
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
+            <Text style={styles.streakSubtext}>
+              {weekStats.workoutsThisWeek === 0
+                ? 'Ready for your first session this week'
+                : `${weekStats.workoutsThisWeek} ${weekStats.workoutsThisWeek === 1 ? 'workout' : 'workouts'} completed this week`}
+            </Text>
+          </Card>
+        </Animated.View>
 
-        <View style={styles.miniStatsRow}>
+        <Animated.View
+          entering={
+            reducedMotion ? undefined : FadeInDown.duration(240).delay(90)
+          }
+          style={styles.miniStatsRow}
+        >
           <Card style={styles.miniStatCard}>
-            <Text style={styles.miniValue}>{weekStats.workoutsThisWeek}</Text>
+            <AnimatedNumber
+              value={weekStats.workoutsThisWeek}
+              duration={350}
+              style={styles.miniValue}
+            />
             <Text style={styles.miniLabel}>WORKOUTS</Text>
           </Card>
           <Card style={styles.miniStatCard}>
-            <Text style={styles.miniValue} numberOfLines={1}>
-              {formatVolumeNumber(weekStats.volumeThisWeekKg, unit)}
-            </Text>
+            <AnimatedNumber
+              value={volumeWeekDisplay}
+              duration={480}
+              formatter={(v) => Math.round(v).toLocaleString('en-US')}
+              style={styles.miniValue}
+              numberOfLines={1}
+            />
             <Text style={styles.miniLabel}>{unit.toUpperCase()}</Text>
           </Card>
           <Card style={styles.miniStatCard}>
-            <Text style={styles.miniValue}>{weekStats.minutesThisWeek}</Text>
+            <AnimatedNumber
+              value={weekStats.minutesThisWeek}
+              duration={420}
+              style={styles.miniValue}
+            />
             <Text style={styles.miniLabel}>MIN</Text>
           </Card>
-        </View>
+        </Animated.View>
 
-        <Card style={styles.quickStartCard}>
+        <Animated.View
+          entering={
+            reducedMotion ? undefined : FadeInDown.duration(240).delay(140)
+          }
+        >
+          <Card style={styles.quickStartCard}>
           <Text style={styles.sectionLabel}>TODAY&apos;S ROUTINE</Text>
           {todayRoutine ? (
             <View style={styles.routineInfo}>
@@ -252,9 +323,15 @@ export default function HomeScreen() {
               onPress={handleStartEmpty}
             />
           </View>
-        </Card>
+          </Card>
+        </Animated.View>
 
-        <View style={styles.recentSection}>
+        <Animated.View
+          entering={
+            reducedMotion ? undefined : FadeInDown.duration(240).delay(190)
+          }
+          style={styles.recentSection}
+        >
           <View style={styles.recentHeader}>
             <Text style={styles.sectionLabel}>RECENT SESSIONS</Text>
             <Zap size={14} color={colors.accent} />
@@ -271,7 +348,13 @@ export default function HomeScreen() {
             <View style={styles.recentList}>
               {recentSessions.map((session) => {
                 const setsCount = countCompletedSets(session.exercises);
-                return (
+                const volumeWeekDisplay = Math.round(
+    unit === 'kg'
+      ? weekStats.volumeThisWeekKg
+      : weekStats.volumeThisWeekKg * 2.20462262185
+  );
+
+  return (
                   <Card
                     key={session.id}
                     onPress={() => handleOpenSession(session)}
@@ -301,7 +384,7 @@ export default function HomeScreen() {
               })}
             </View>
           )}
-        </View>
+        </Animated.View>
       </ScrollView>
 
       <SessionDetailSheet
@@ -382,6 +465,22 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     fontSize: 16,
     color: colors.textPrimary,
+  },
+  feeReminderBanner: {
+    paddingVertical: 12,
+    backgroundColor: colors.alertMuted,
+    borderColor: colors.alertBorder,
+  },
+  feeReminderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  feeReminderText: {
+    flex: 1,
+    fontFamily: fontFamilies.bold,
+    fontSize: 13,
+    color: colors.alert,
   },
   streakCard: {
     gap: spacing.sm,

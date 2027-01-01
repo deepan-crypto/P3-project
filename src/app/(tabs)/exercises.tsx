@@ -8,6 +8,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { ChevronRight, Search, Trophy, X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -48,6 +52,7 @@ const EQUIPMENT_FILTERS: ('All' | Equipment)[] = [
 ];
 
 export default function ExercisesScreen() {
+  const reducedMotion = useReducedMotion();
   const exercises = useWorkoutStore((s) => s.exercises);
   const sessions = useWorkoutStore((s) => s.sessions);
   const unit = useWorkoutStore((s) => s.unit);
@@ -177,31 +182,39 @@ export default function ExercisesScreen() {
         renderItem={({ item }) => {
           const bestKg = bestWeightByExercise.get(item.id);
           return (
-            <Card
-              onPress={() => handleOpenDetail(item)}
-              style={styles.exerciseCard}
+            <Animated.View
+              layout={
+                reducedMotion
+                  ? undefined
+                  : LinearTransition.springify().damping(20)
+              }
             >
-              <View style={styles.cardRow}>
-                <View style={styles.cardInfo}>
-                  <Text style={styles.exName}>{item.name}</Text>
-                  <Text style={styles.exMeta}>
-                    {item.muscleGroup} · {item.equipment}
-                  </Text>
-                </View>
+              <Card
+                onPress={() => handleOpenDetail(item)}
+                style={styles.exerciseCard}
+              >
+                <View style={styles.cardRow}>
+                  <View style={styles.cardInfo}>
+                    <Text style={styles.exName}>{item.name}</Text>
+                    <Text style={styles.exMeta}>
+                      {item.muscleGroup} · {item.equipment}
+                    </Text>
+                  </View>
 
-                <View style={styles.cardRight}>
-                  {bestKg ? (
-                    <View style={styles.prChip}>
-                      <Trophy size={11} color={colors.accent} />
-                      <Text style={styles.prChipText}>
-                        {formatWeight(bestKg, unit)}
-                      </Text>
-                    </View>
-                  ) : null}
-                  <ChevronRight size={17} color={colors.textMuted} />
+                  <View style={styles.cardRight}>
+                    {bestKg ? (
+                      <View style={styles.prChip}>
+                        <Trophy size={11} color={colors.accent} />
+                        <Text style={styles.prChipText}>
+                          {formatWeight(bestKg, unit)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <ChevronRight size={17} color={colors.textMuted} />
+                  </View>
                 </View>
-              </View>
-            </Card>
+              </Card>
+            </Animated.View>
           );
         }}
         ListEmptyComponent={
