@@ -98,14 +98,14 @@ export function ExerciseProgressionChart({
   const yMin = Math.max(0, Math.floor(minVal * 0.85));
   const yMax = Math.max(yMin + 10, Math.ceil(maxVal * 1.15));
 
-  const chartData: (lineDataItem & { dateLabel?: string })[] = points.map(
-    (p, idx) => ({
+  const chartData: (lineDataItem & { dateLabel?: string; rawValue?: number })[] =
+    points.map((p, idx) => ({
       value: p.value,
+      rawValue: p.value,
       label: idx === 0 || idx === points.length - 1 ? p.label : '',
       dateLabel: p.dateLabel,
       dataPointRadius: idx === points.length - 1 ? 5 : 3.5,
-    })
-  );
+    }));
 
   const yAxisWidth = 48;
   const plotWidth = Math.max(170, chartWidth - yAxisWidth);
@@ -171,14 +171,15 @@ export function ExerciseProgressionChart({
           activatePointersOnLongPress: false,
           autoAdjustPointerLabelPosition: true,
           pointerLabelComponent: (
-            items: { value?: number; dateLabel?: string }[]
+            items: { value?: number; rawValue?: number; dateLabel?: string }[]
           ) => {
             const first = items?.[0];
             if (!first) return null;
+            const shown = first.rawValue ?? first.value ?? 0;
             return (
               <View style={styles.tooltip}>
                 <Text style={styles.tooltipText}>
-                  {Math.round(first.value ?? 0)} {unit} · {first.dateLabel ?? ''}
+                  {Math.round(shown)} {unit} · {first.dateLabel ?? ''}
                 </Text>
               </View>
             );

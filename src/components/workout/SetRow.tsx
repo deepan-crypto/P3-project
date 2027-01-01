@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -256,6 +257,17 @@ export function SetRow({
           accessibilityLabel={`Mark set ${displayIndex} complete`}
         />
       </View>
+
+      {Platform.OS === 'web' && canDelete ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete set"
+          onPress={handleDeletePress}
+          style={styles.webDeleteBtn}
+        >
+          <Trash2 size={15} color={colors.alert} />
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 
@@ -264,7 +276,7 @@ export function SetRow({
       layout={reducedMotion ? undefined : LinearTransition.springify().damping(20)}
       style={styles.wrapper}
     >
-      {canDelete ? (
+      {canDelete && Platform.OS !== 'web' ? (
         <ReanimatedSwipeable
           ref={swipeableRef}
           friction={2}
@@ -272,6 +284,7 @@ export function SetRow({
           dragOffsetFromRight={-16}
           dragOffsetFromLeft={1000}
           overshootRight={false}
+          childrenContainerStyle={styles.swipeChildren}
           renderRightActions={renderRightActions}
         >
           {content}
@@ -288,6 +301,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     overflow: 'hidden',
+  },
+  swipeChildren: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+  },
+  webDeleteBtn: {
+    width: 32,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   row: {
     minHeight: 52,

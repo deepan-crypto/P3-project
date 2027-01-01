@@ -180,7 +180,13 @@ export default function DietScreen() {
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Back to Home"
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/(tabs)');
+            }
+          }}
           style={styles.backBtn}
         >
           <ArrowLeft size={20} color={colors.textPrimary} />

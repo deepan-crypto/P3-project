@@ -88,6 +88,14 @@ export default function ActiveWorkoutScreen() {
     [activeWorkout]
   );
 
+  const leaveScreen = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)');
+    }
+  };
+
   const handleDiscard = () => {
     hapticSelection();
     confirmAction({
@@ -98,7 +106,7 @@ export default function ActiveWorkoutScreen() {
       destructive: true,
       onConfirm: () => {
         discardWorkout();
-        router.back();
+        leaveScreen();
       },
     });
   };
@@ -109,7 +117,7 @@ export default function ActiveWorkoutScreen() {
       hapticSuccess();
       setSummaryModal(result);
     } else {
-      router.back();
+      leaveScreen();
     }
   };
 
@@ -125,7 +133,7 @@ export default function ActiveWorkoutScreen() {
         destructive: true,
         onConfirm: () => {
           discardWorkout();
-          router.back();
+          leaveScreen();
         },
       });
       return;
@@ -136,14 +144,14 @@ export default function ActiveWorkoutScreen() {
   const handleCloseSummary = () => {
     setSummaryModal(null);
     clearLastSummary();
-    router.back();
+    leaveScreen();
   };
 
   if (!activeWorkout && !summaryModal) {
     return (
       <SafeAreaView style={styles.emptyContainer}>
         <Text style={styles.emptyTitle}>No Active Workout</Text>
-        <Button title="Back to Home" onPress={() => router.back()} />
+        <Button title="Back to Home" onPress={leaveScreen} />
       </SafeAreaView>
     );
   }

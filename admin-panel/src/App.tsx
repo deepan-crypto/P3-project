@@ -1,10 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
+  AlertTriangle,
+  Bell,
+  CalendarCheck2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
   Dumbbell,
   HeartPulse,
+  Moon,
   Plus,
   Search,
+  Sun,
   Users,
   Wallet,
   X,
@@ -22,12 +30,12 @@ import {
   MemberRecord,
 } from './types/admin';
 
-type FilterMode = 'All' | 'Injured' | 'Unpaid' | GoalCategory;
+type NavSection = 'members' | 'injuries' | 'programs' | 'fees' | 'attendance';
+type FilterMode = 'All' | 'Injured' | 'Unpaid' | 'Review';
+type SortMode = 'Risk' | 'Attendance' | 'Name';
 
-const FILTER_OPTIONS: FilterMode[] = [
+const GOAL_FILTERS: ('All' | GoalCategory)[] = [
   'All',
-  'Injured',
-  'Unpaid',
   'Fat Loss',
   'Lean Muscle Gain',
   'Strength & PRs',
@@ -35,13 +43,18 @@ const FILTER_OPTIONS: FilterMode[] = [
 ];
 
 export function App() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [members, setMembers] = useState<MemberRecord[]>(INITIAL_MEMBERS);
-  const [selectedId, setSelectedId] = useState<string>(INITIAL_MEMBERS[0].id);
+  const [nav, setNav] = useState<NavSection>('members');
+  const [selectedId, setSelectedId] = useState<string | null>('mem-5');
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterMode>('All');
+  const [goalFilter, setGoalFilter] = useState<'All' | GoalCategory>('All');
+  const [sortBy, setSortBy] = useState<SortMode>('Risk');
   const [toast, setToast] = useState<string | null>(null);
 
-  // Add Member modal
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
@@ -49,36 +62,64 @@ export function App() {
     useState<GoalCategory>('Lean Muscle Gain');
   const [newTargetSummary, setNewTargetSummary] = useState('');
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 2600);
+    }, 2500);
+  };
+
+  const hasWorkoutConflict = (m: MemberRecord): boolean => {
+    const rt = ROUTINE_TEMPLATES.find((r) => r.id === m.assignedWorkoutId);
+    if (!rt || m.injuries.length === 0) return false;
+    const areas = new Set(m.injuries.map((i) => i.area));
+    return rt.exercises.some((ex) => ex.stressAreas.some((a) => areas.has(a)));
   };
 
   const kpis = useMemo(() => {
     const totalMembers = members.length;
     const injuredCount = members.filter((m) => m.injuries.length > 0).length;
     const unpaidCount = members.filter((m) => !m.feePaid).length;
-    const assignedCount = members.filter((m) =>
-      Boolean(m.assignedWorkoutId)
-    ).length;
-    return { totalMembers, injuredCount, unpaidCount, assignedCount };
+    const reviewCount = members.filter((m) => hasWorkoutConflict(m)).length;
+    const avgAttendance =
+      totalMembers > 0
+        ? Math.round(
+            members.reduce((acc, m) => acc + m.attendanceRatePct, 0) /
+              totalMembers
+          )
+        : 0;
+    return {
+      totalMembers,
+      injuredCount,
+      unpaidCount,
+      reviewCount,
+      avgAttendance,
+    };
   }, [members]);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return members.filter((m) => {
+    const list = members.filter((m) => {
+      if (nav === 'injuries' && m.injuries.length === 0) return false;
       if (filter === 'Injured' && m.injuries.length === 0) return false;
       if (filter === 'Unpaid' && m.feePaid) return false;
-      if (
-        filter !== 'All' &&
-        filter !== 'Injured' &&
-        filter !== 'Unpaid' &&
-        m.goal.category !== filter
-      ) {
-        return false;
-      }
+      if (filter === 'Review' && !hasWorkoutConflict(m)) return false;
+      if (goalFilter !== 'All' && m.goal.category !== goalFilter) return false;
       if (
         q &&
         !m.name.toLowerCase().includes(q) &&
@@ -89,15 +130,64 @@ export function App() {
       }
       return true;
     });
-  }, [members, searchQuery, filter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'Name') return a.name.localeCompare(b.name);
+      if (sortBy === 'Attendance') {
+        return a.attendanceRatePct - b.attendanceRatePct;
+      }
+      // Risk sort: conflicts first, then unpaid/at-risk attendance, then injured
+      const score = (m: MemberRecord) =>
+        (hasWorkoutConflict(m) ? 10 : 0) +
+        (!m.feePaid ? 4 : 0) +
+        (m.attendanceRatePct < 70 ? 3 : 0) +
+        m.injuries.length;
+      return score(b) - score(a);
+    });
+  }, [members, nav, searchQuery, filter, goalFilter, sortBy]);
 
   const selectedMember = useMemo(
-    () =>
-      members.find((m) => m.id === selectedId) ??
-      filteredMembers[0] ??
-      members[0],
-    [members, selectedId, filteredMembers]
+    () => members.find((m) => m.id === selectedId) ?? null,
+    [members, selectedId]
   );
+
+  const handleSwapToSafeRoutine = (memberId: string) => {
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const safeId = m.safeWorkoutId || 'rt-shoulder-safe';
+        return { ...m, assignedWorkoutId: safeId };
+      })
+    );
+    notify('Swapped to injury-safe routine');
+  };
+
+  const handleLogCheckIn = (memberId: string) => {
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const nextSessions = Math.min(
+          m.attendanceTotalDays,
+          m.attendanceThisMonth + 1
+        );
+        const nextPct = Math.min(
+          100,
+          Math.round((nextSessions / m.attendanceTotalDays) * 100)
+        );
+        const nextDots = [...m.weekDots];
+        const firstEmpty = nextDots.indexOf(false);
+        if (firstEmpty !== -1) nextDots[firstEmpty] = true;
+        return {
+          ...m,
+          attendanceThisMonth: nextSessions,
+          attendanceRatePct: nextPct,
+          weekDots: nextDots,
+          lastCheckIn: 'Just now',
+        };
+      })
+    );
+    notify('Gym check-in logged');
+  };
 
   const handleUpdateGoal = (memberId: string, goal: MemberGoal) => {
     setMembers((prev) =>
@@ -116,7 +206,7 @@ export function App() {
         m.id === memberId ? { ...m, injuries: [created, ...m.injuries] } : m
       )
     );
-    notify('Injury logged & workout safety updated');
+    notify('Injury logged');
   };
 
   const handleRemoveInjury = (memberId: string, injuryId: string) => {
@@ -175,7 +265,7 @@ export function App() {
         return {
           ...m,
           feePaid: nextPaid,
-          feeDueLabel: nextPaid ? 'Paid · Just now' : 'Due Today',
+          feeDueLabel: nextPaid ? 'Paid' : 'Due · 1d',
           remindedAt: nextPaid ? undefined : m.remindedAt,
         };
       })
@@ -187,10 +277,45 @@ export function App() {
     const target = members.find((m) => m.id === memberId);
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === memberId ? { ...m, remindedAt: 'Just now' } : m
+        m.id === memberId ? { ...m, remindedAt: 'Sent just now' } : m
       )
     );
-    notify(`Fee payment reminder sent to ${target?.name ?? 'member'}`);
+    notify(`Fee reminder sent to ${target?.name ?? 'member'}`);
+  };
+
+  const handleExportCsv = () => {
+    const headers = [
+      'Name',
+      'Plan',
+      'Goal',
+      'Progress %',
+      'Injuries',
+      'Assigned Workout',
+      'Attendance %',
+      'Fees',
+    ];
+    const rows = filteredMembers.map((m) => {
+      const rt = ROUTINE_TEMPLATES.find((r) => r.id === m.assignedWorkoutId);
+      return [
+        `"${m.name}"`,
+        `"${m.planName}"`,
+        `"${m.goal.category}"`,
+        m.goal.progressPct,
+        `"${m.injuries.map((i) => i.area).join('; ') || 'Clear'}"`,
+        `"${rt?.name ?? ''}"`,
+        m.attendanceRatePct,
+        m.feePaid ? 'Paid' : `"${m.feeDueLabel}"`,
+      ].join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ironlog-members.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('Exported members CSV');
   };
 
   const handleCreateMember = (e: React.FormEvent) => {
@@ -206,14 +331,16 @@ export function App() {
       id: `mem-${Date.now()}`,
       name: trimmed,
       initials: initials || 'MB',
-      phone: newPhone.trim() || '+91 98000 00000',
+      phone: newPhone.trim() || '+91 98400 00000',
       planName: 'Pro Monthly Pass',
       joinedDate: 'Jan 2027',
       feePaid: true,
       monthlyFee: 49,
-      feeDueLabel: 'Paid · New Member',
+      feeDueLabel: 'Paid',
       attendanceThisMonth: 1,
+      attendanceTotalDays: 20,
       attendanceRatePct: 100,
+      weekDots: [true, false, false, false, false, false, false],
       lastCheckIn: 'Today',
       goal: {
         category: newGoalCat,
@@ -222,11 +349,12 @@ export function App() {
         currentWeightKg: 70,
         targetWeightKg: 72,
         dailyCalories: newGoalCat === 'Fat Loss' ? 1950 : 2400,
-        progressPct: 10,
-        coachNotes: 'New onboarding profile.',
+        progressPct: 20,
+        coachNotes: 'New member profile.',
       },
       injuries: [],
       assignedWorkoutId: ROUTINE_TEMPLATES[0].id,
+      safeWorkoutId: 'rt-shoulder-safe',
       customExercises: [],
       assignedDietName: DIET_PLANS[0],
     };
@@ -240,183 +368,579 @@ export function App() {
     notify(`Added ${created.name}`);
   };
 
+  const pageMeta: Record<NavSection, { title: string; subtitle: string }> = {
+    members: {
+      title: 'Members',
+      subtitle:
+        'Select any person to inspect or update their Goal, Injuries, and Workout Assignment.',
+    },
+    injuries: {
+      title: 'Injuries',
+      subtitle:
+        'Active injuries, restricted movements, and injury-safe programming reviews.',
+    },
+    programs: {
+      title: 'Programs',
+      subtitle: 'Routine templates available for member workout assigning.',
+    },
+    fees: {
+      title: 'Fees',
+      subtitle:
+        'Monthly fee status, overdue alerts, and payment reminders.',
+    },
+    attendance: {
+      title: 'Attendance',
+      subtitle: 'Session check-ins and weekly consistency across the roster.',
+    },
+  };
+
   return (
-    <div className="app-shell">
-      {/* Top Bar */}
-      <header className="topbar">
-        <div className="brand-wrap">
-          <div className="brand-badge">
-            <Dumbbell size={22} />
+    <div className="studio-shell">
+      {/* Left Sidebar */}
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-mark">
+            <Dumbbell size={15} />
           </div>
           <div>
-            <h1 className="brand-title">IronLog Admin Panel</h1>
-            <p className="brand-sub">
-              Click any member to view & manage their Goals, Injuries, and
-              Workout Assignments
-            </p>
+            <div className="brand-name">IronLog</div>
+            <div className="brand-role">Coach Console</div>
           </div>
         </div>
 
-        <div className="topbar-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setAddModalOpen(true)}
-          >
-            <Plus size={16} />
-            Add Member
-          </button>
+        <div>
+          <div className="nav-section-label">Workspace</div>
+          <nav className="nav-list">
+            <button
+              type="button"
+              className={`nav-item ${nav === 'members' ? 'active' : ''}`}
+              onClick={() => {
+                setNav('members');
+                setFilter('All');
+              }}
+            >
+              <span className="nav-item-left">
+                <Users size={15} />
+                Members
+              </span>
+              <span className="nav-pill tabular">{kpis.totalMembers}</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${nav === 'injuries' ? 'active' : ''}`}
+              onClick={() => {
+                setNav('injuries');
+                setFilter('All');
+              }}
+            >
+              <span className="nav-item-left">
+                <HeartPulse size={15} />
+                Injuries
+              </span>
+              <span className="nav-pill danger tabular">
+                {kpis.injuredCount}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${nav === 'programs' ? 'active' : ''}`}
+              onClick={() => setNav('programs')}
+            >
+              <span className="nav-item-left">
+                <Dumbbell size={15} />
+                Programs
+              </span>
+              <span className="nav-pill tabular">
+                {ROUTINE_TEMPLATES.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${nav === 'fees' ? 'active' : ''}`}
+              onClick={() => {
+                setNav('fees');
+                setFilter('All');
+              }}
+            >
+              <span className="nav-item-left">
+                <Wallet size={15} />
+                Fees
+              </span>
+              <span className="nav-pill warn tabular">{kpis.unpaidCount}</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-item ${nav === 'attendance' ? 'active' : ''}`}
+              onClick={() => {
+                setNav('attendance');
+                setFilter('All');
+              }}
+            >
+              <span className="nav-item-left">
+                <CalendarCheck2 size={15} />
+                Attendance
+              </span>
+            </button>
+          </nav>
         </div>
-      </header>
 
-      {/* KPI Strip */}
-      <section className="kpi-grid">
-        <div className="kpi-card">
+        <div className="sidebar-bottom">
+          <div className="theme-row">
+            <div className="theme-toggle">
+              <button
+                type="button"
+                className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
+                onClick={() => setTheme('light')}
+              >
+                <Sun size={12} />
+                Light
+              </button>
+              <button
+                type="button"
+                className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
+                onClick={() => setTheme('dark')}
+              >
+                <Moon size={12} />
+                Dark
+              </button>
+            </div>
+            <button
+              type="button"
+              className="bell-btn"
+              aria-label="Notifications"
+              onClick={() =>
+                notify(`${kpis.reviewCount} workout conflict · ${kpis.unpaidCount} unpaid fees`)
+              }
+            >
+              <Bell size={15} />
+            </button>
+          </div>
+
+          <div className="sidebar-coach">
+            <div className="coach-avatar">HC</div>
+            <div>
+              <div style={{ fontSize: 12.5, fontWeight: 600 }}>Head Coach</div>
+              <div className="brand-role">Live · synced 1m ago</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Center Main Workspace */}
+      <main className="center-main">
+        <header className="page-header">
           <div>
+            <h1 className="page-title">{pageMeta[nav].title}</h1>
+            <p className="page-subtitle">{pageMeta[nav].subtitle}</p>
+          </div>
+          <div className="header-actions">
+            <button type="button" className="btn" onClick={handleExportCsv}>
+              <Download size={14} />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => setAddModalOpen(true)}
+            >
+              <Plus size={14} />
+              New Member
+            </button>
+          </div>
+        </header>
+
+        <nav className="mobile-nav">
+          {(['members', 'injuries', 'programs', 'fees', 'attendance'] as NavSection[]).map(
+            (s) => (
+              <button
+                key={s}
+                type="button"
+                className={`filter-chip ${nav === s ? 'active' : ''}`}
+                onClick={() => setNav(s)}
+              >
+                {pageMeta[s].title}
+              </button>
+            )
+          )}
+        </nav>
+
+        {/* 4 Clean KPI Cards */}
+        <section className="kpi-grid">
+          <div className="kpi-card">
             <div className="kpi-label">Total Members</div>
             <div className="kpi-value tabular">{kpis.totalMembers}</div>
+            <div className="kpi-meta">
+              Active roster · <span className="kpi-up">↑ 1</span>
+            </div>
           </div>
-          <div className="kpi-icon">
-            <Users size={20} />
-          </div>
-        </div>
-        <div className="kpi-card">
-          <div>
+          <div className="kpi-card">
             <div className="kpi-label">Active Injuries</div>
             <div className="kpi-value tabular">{kpis.injuredCount}</div>
+            <div className="kpi-meta">
+              <span className="kpi-pill-warn tabular">
+                {kpis.reviewCount} Review
+              </span>
+            </div>
           </div>
-          <div className="kpi-icon alert">
-            <HeartPulse size={20} />
+          <div className="kpi-card">
+            <div className="kpi-label">Avg Attendance</div>
+            <div className="kpi-value tabular">{kpis.avgAttendance}%</div>
+            <div className="kpi-meta">
+              This month · <span className="kpi-up">↑ 4%</span>
+            </div>
           </div>
-        </div>
-        <div className="kpi-card">
-          <div>
-            <div className="kpi-label">Workouts Assigned</div>
-            <div className="kpi-value tabular">{kpis.assignedCount}</div>
-          </div>
-          <div className="kpi-icon">
-            <Activity size={20} />
-          </div>
-        </div>
-        <div className="kpi-card">
-          <div>
-            <div className="kpi-label">Unpaid Fees</div>
+          <div className="kpi-card">
+            <div className="kpi-label">Pending Fees</div>
             <div className="kpi-value tabular">{kpis.unpaidCount}</div>
+            <div className="kpi-meta tabular">
+              {kpis.unpaidCount} overdue
+            </div>
           </div>
-          <div className="kpi-icon alert">
-            <Wallet size={20} />
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Master-Detail Split */}
-      <main className="workspace">
-        <aside className="panel directory-panel">
-          <div className="search-box">
-            <Search size={16} color="var(--text-muted)" />
-            <input
-              type="text"
-              placeholder="Search person, goal, or injury..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="filter-row">
-            {FILTER_OPTIONS.map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                className={`chip ${filter === opt ? 'active' : ''}`}
-                onClick={() => setFilter(opt)}
-              >
-                {opt}
-              </button>
-            ))}
-          </div>
-
-          <div className="member-list">
-            {filteredMembers.length === 0 ? (
-              <p className="detail-meta" style={{ padding: 12 }}>
-                No members match your filter.
-              </p>
-            ) : (
-              filteredMembers.map((m) => {
-                const isSelected = m.id === selectedMember?.id;
-                const rt = ROUTINE_TEMPLATES.find(
-                  (r) => r.id === m.assignedWorkoutId
-                );
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`member-row ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedId(m.id)}
+        {nav === 'programs' ? (
+          <section className="programs-grid">
+            {ROUTINE_TEMPLATES.map((rt) => {
+              const count = members.filter(
+                (m) => m.assignedWorkoutId === rt.id
+              ).length;
+              return (
+                <div key={rt.id} className="program-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
                   >
-                    <div className="avatar">{m.initials}</div>
-                    <div className="member-row-info">
-                      <div className="member-row-top">
-                        <span className="member-name">{m.name}</span>
-                        <span className="detail-meta tabular">
-                          {m.attendanceRatePct}%
+                    <span className="cell-main">{rt.name}</span>
+                    <span className="status-pill ok tabular">
+                      {count} assigned
+                    </span>
+                  </div>
+                  <div className="cell-sub">
+                    {rt.focus} · {rt.estimatedMinutes} min
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                    }}
+                  >
+                    {rt.exercises.map((ex) => (
+                      <div key={ex.name} className="exercise-item">
+                        <span>{ex.name}</span>
+                        <span className="cell-sub mono" style={{ marginTop: 0 }}>
+                          {ex.setsReps}
                         </span>
                       </div>
-                      <div className="member-goal-line">
-                        Goal: {m.goal.category} · {rt?.name ?? 'Assigned'}
-                      </div>
-                      <div className="mini-badges">
-                        {m.injuries.length > 0 ? (
-                          <span className="pill pill-alert">
-                            {m.injuries.length}{' '}
-                            {m.injuries.length === 1 ? 'Injury' : 'Injuries'}
-                          </span>
-                        ) : (
-                          <span className="pill pill-ok">No Injury</span>
-                        )}
-                        {!m.feePaid ? (
-                          <span className="pill pill-amber">Fee Due</span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        ) : (
+          <section className="table-card">
+            <div className="toolbar">
+              <div className="search-box">
+                <Search size={14} color="var(--ink-muted)" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Filter by name, goal, or injury..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <span className="kbd">⌘K</span>
+              </div>
 
-        {selectedMember ? (
-          <MemberDetailPanel
-            member={selectedMember}
-            onUpdateGoal={handleUpdateGoal}
-            onAddInjury={handleAddInjury}
-            onRemoveInjury={handleRemoveInjury}
-            onAssignWorkout={handleAssignWorkout}
-            onToggleCustomExercise={handleToggleCustomExercise}
-            onAssignDiet={handleAssignDiet}
-            onToggleFeePaid={handleToggleFeePaid}
-            onSendFeeReminder={handleSendFeeReminder}
-          />
-        ) : null}
+              <div className="toolbar-filters">
+                <button
+                  type="button"
+                  className={`filter-chip ${filter === 'All' ? 'active' : ''}`}
+                  onClick={() => setFilter('All')}
+                >
+                  All ({kpis.totalMembers})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-chip ${filter === 'Injured' ? 'active' : ''}`}
+                  onClick={() => setFilter('Injured')}
+                >
+                  Injured ({kpis.injuredCount})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-chip ${filter === 'Unpaid' ? 'active' : ''}`}
+                  onClick={() => setFilter('Unpaid')}
+                >
+                  Unpaid ({kpis.unpaidCount})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-chip ${filter === 'Review' ? 'active' : ''}`}
+                  onClick={() => setFilter('Review')}
+                >
+                  <span className="dot warn" />
+                  Review ({kpis.reviewCount})
+                </button>
+
+                <select
+                  aria-label="Filter by goal"
+                  className="select-compact"
+                  value={goalFilter}
+                  onChange={(e) =>
+                    setGoalFilter(e.target.value as 'All' | GoalCategory)
+                  }
+                >
+                  {GOAL_FILTERS.map((g) => (
+                    <option key={g} value={g}>
+                      Goal: {g}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Sort members"
+                  className="select-compact"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortMode)}
+                >
+                  <option value="Risk">Sort: Risk</option>
+                  <option value="Attendance">Sort: Attendance</option>
+                  <option value="Name">Sort: Name</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 34 }} />
+                    <th>Member</th>
+                    <th>Goal</th>
+                    <th>Injuries</th>
+                    <th>Assigned Workout</th>
+                    <th>Attendance</th>
+                    <th>Fees</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredMembers.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={8}
+                        style={{
+                          textAlign: 'center',
+                          padding: 32,
+                          color: 'var(--ink-muted)',
+                        }}
+                      >
+                        No members match your filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredMembers.map((m) => {
+                      const isSelected = m.id === selectedMember?.id;
+                      const rt = ROUTINE_TEMPLATES.find(
+                        (r) => r.id === m.assignedWorkoutId
+                      );
+                      const conflict = hasWorkoutConflict(m);
+                      const atRisk = m.attendanceRatePct < 70;
+
+                      return (
+                        <tr
+                          key={m.id}
+                          className={isSelected ? 'row-selected' : ''}
+                          onClick={() => setSelectedId(m.id)}
+                        >
+                          <td>
+                            <span
+                              className={`row-check ${isSelected ? 'checked' : ''}`}
+                            >
+                              {isSelected ? <Check size={11} strokeWidth={3} /> : null}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="cell-main">{m.name}</div>
+                            <div className="cell-sub">{m.planName}</div>
+                          </td>
+                          <td>
+                            <div className="cell-main">{m.goal.category}</div>
+                            <div className="goal-inline">
+                              <span className="cell-sub tabular" style={{ marginTop: 0 }}>
+                                {m.goal.progressPct}%
+                              </span>
+                              <div className="goal-bar-track">
+                                <div
+                                  className={`goal-bar-fill ${m.goal.progressPct < 55 ? 'warn' : ''}`}
+                                  style={{ width: `${m.goal.progressPct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            {m.injuries.length === 0 ? (
+                              <span className="status-pill ok">
+                                <span className="dot ok" />
+                                Clear
+                              </span>
+                            ) : (
+                              <span className="status-pill danger">
+                                <span className="dot danger" />
+                                {m.injuries.map((i) => i.area).join(', ')}
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="cell-main">
+                              {rt?.name ?? 'Unassigned'}
+                            </div>
+                            {conflict ? (
+                              <span
+                                className="status-pill warn"
+                                style={{ marginTop: 3 }}
+                              >
+                                <AlertTriangle size={11} />
+                                Review
+                              </span>
+                            ) : (
+                              <div className="cell-sub tabular">
+                                {rt?.estimatedMinutes ?? 45} min
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <div className="cell-main tabular">
+                              {m.attendanceThisMonth}/{m.attendanceTotalDays} d (
+                              {m.attendanceRatePct}%)
+                            </div>
+                            {atRisk ? (
+                              <span
+                                className="status-pill warn"
+                                style={{ marginTop: 3 }}
+                              >
+                                At Risk
+                              </span>
+                            ) : (
+                              <div className="cell-sub">{m.lastCheckIn}</div>
+                            )}
+                          </td>
+                          <td>
+                            {m.feePaid ? (
+                              <span className="status-pill ok">
+                                <span className="dot ok" />
+                                Paid
+                              </span>
+                            ) : (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'flex-start',
+                                  gap: 4,
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <span className="status-pill warn">
+                                  <span className="dot warn" />
+                                  {m.feeDueLabel}
+                                </span>
+                                {m.remindedAt ? (
+                                  <span className="cell-sub" style={{ marginTop: 0 }}>
+                                    {m.remindedAt}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() => handleSendFeeReminder(m.id)}
+                                  >
+                                    Remind
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <ChevronRight size={15} color="var(--ink-muted)" />
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="table-footer">
+              <span className="tabular">
+                Showing 1–{filteredMembers.length} of {members.length} members
+              </span>
+              <div className="pagination">
+                <button type="button" className="page-btn" aria-label="Prev">
+                  <ChevronLeft size={13} />
+                </button>
+                <span className="page-btn tabular">1</span>
+                <button type="button" className="page-btn" aria-label="Next">
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
 
+      {/* Docked Right Person Inspector */}
+      {selectedMember ? (
+        <MemberDetailPanel
+          member={selectedMember}
+          onClose={() => setSelectedId(null)}
+          onSwapToSafeRoutine={handleSwapToSafeRoutine}
+          onLogCheckIn={handleLogCheckIn}
+          onUpdateGoal={handleUpdateGoal}
+          onAddInjury={handleAddInjury}
+          onRemoveInjury={handleRemoveInjury}
+          onAssignWorkout={handleAssignWorkout}
+          onToggleCustomExercise={handleToggleCustomExercise}
+          onAssignDiet={handleAssignDiet}
+          onToggleFeePaid={handleToggleFeePaid}
+        />
+      ) : null}
+
+      {/* New Member Modal */}
       {addModalOpen ? (
-        <div className="modal-backdrop">
-          <form className="modal-card" onSubmit={handleCreateMember}>
-            <div className="section-head">
-              <h2 className="section-title">Add New Gym Member</h2>
+        <div className="modal-backdrop" onClick={() => setAddModalOpen(false)}>
+          <form
+            className="modal-card"
+            style={{ maxWidth: 440 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateMember}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <span className="cell-main">New Member</span>
               <button
                 type="button"
                 className="btn btn-sm"
                 onClick={() => setAddModalOpen(false)}
               >
-                <X size={15} />
+                <X size={14} />
               </button>
             </div>
             <div className="field">
-              <label htmlFor="new-name">Member Name</label>
+              <label htmlFor="add-name">Full Name</label>
               <input
-                id="new-name"
+                id="add-name"
                 className="input"
                 required
                 placeholder="e.g., Siddharth Raj"
@@ -425,9 +949,9 @@ export function App() {
               />
             </div>
             <div className="field">
-              <label htmlFor="new-phone">Phone</label>
+              <label htmlFor="add-phone">Phone</label>
               <input
-                id="new-phone"
+                id="add-phone"
                 className="input"
                 placeholder="+91 98400 12345"
                 value={newPhone}
@@ -435,9 +959,9 @@ export function App() {
               />
             </div>
             <div className="field">
-              <label htmlFor="new-goal">Goal Category</label>
+              <label htmlFor="add-goal">Primary Goal</label>
               <select
-                id="new-goal"
+                id="add-goal"
                 className="select"
                 value={newGoalCat}
                 onChange={(e) =>
@@ -451,18 +975,27 @@ export function App() {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="new-summary">Target Summary</label>
+              <label htmlFor="add-summary">Target Summary</label>
               <input
-                id="new-summary"
+                id="add-summary"
                 className="input"
                 placeholder="e.g., Lose 4 kg in 8 weeks"
                 value={newTargetSummary}
                 onChange={(e) => setNewTargetSummary(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary">
-              Create Member Profile
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setAddModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-dark">
+                Create Member
+              </button>
+            </div>
           </form>
         </div>
       ) : null}

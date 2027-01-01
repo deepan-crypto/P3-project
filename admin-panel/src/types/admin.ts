@@ -59,11 +59,14 @@ export interface MemberRecord {
   monthlyFee: number;
   feeDueLabel: string;
   attendanceThisMonth: number;
+  attendanceTotalDays: number;
   attendanceRatePct: number;
+  weekDots: boolean[]; // 7 days M-S
   lastCheckIn: string;
   goal: MemberGoal;
   injuries: MemberInjury[];
   assignedWorkoutId: string;
+  safeWorkoutId: string;
   customExercises: string[];
   assignedDietName: string;
   remindedAt?: string;
